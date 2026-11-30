@@ -17,21 +17,21 @@ export default meta;
 
 type Story = StoryObj<typeof SearchBar>;
 
+const WrappedComponent = () => {
+  const [query, setQuery] = useState<string>('');
+  return (
+    <div style={{ width: '500px', border: '1px solid #000', padding: '10px' }}>
+      <SearchBar
+        queryValue={query}
+        onSearch={setQuery}
+        onClear={() => {
+          setQuery('');
+        }}
+      />
+    </div>
+  );
+};
+
 export const Default: Story = {
-  render: () => {
-    const [query, setQuery] = useState<string>('');
-    return (
-      <div
-        style={{ width: '500px', border: '1px solid #000', padding: '10px' }}
-      >
-        <SearchBar
-          queryValue={query}
-          onSearch={setQuery}
-          onClear={() => {
-            setQuery('');
-          }}
-        />
-      </div>
-    );
-  }
+  render: () => <WrappedComponent />
 };

@@ -17,18 +17,20 @@ export default meta;
 
 type Story = StoryObj<typeof Switcher>;
 
+const WrappedComponent = () => {
+  const [on, setOn] = useState(false);
+  return (
+    <Switcher
+      id={'1'}
+      label='Choose'
+      value={on}
+      onChange={(event) => {
+        setOn(event.target.checked);
+      }}
+    />
+  );
+};
+
 export const Default: Story = {
-  render: () => {
-    const [on, setOn] = useState(false);
-    return (
-      <Switcher
-        id={'1'}
-        label='Choose'
-        value={on}
-        onChange={(event) => {
-          setOn(event.target.checked);
-        }}
-      />
-    );
-  }
+  render: () => <WrappedComponent />
 };
