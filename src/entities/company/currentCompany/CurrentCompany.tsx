@@ -16,18 +16,18 @@ export const CurrentCompany = ({ currentCompany }: CurrentCompanyProps) => {
       horizontal
       content={{
         data: [
-          { fieldLabel: 'Наименование', fieldValue: currentCompany.title },
+          { fieldLabel: 'Наименование', fieldValue: currentCompany?.title },
           {
             fieldLabel: 'Вид компании',
             fieldValue:
-              COMPANY_TYPE[currentCompany.companyType as CompanyTypeKey] ??
-              currentCompany.companyType
+              COMPANY_TYPE[currentCompany?.companyType as CompanyTypeKey] ??
+              currentCompany?.companyType
           },
-          { fieldLabel: 'ИНН', fieldValue: currentCompany.inn },
-          { fieldLabel: 'ОГРН', fieldValue: currentCompany.registrationNumber },
+          { fieldLabel: 'ИНН', fieldValue: currentCompany?.inn },
+          { fieldLabel: 'ОГРН', fieldValue: currentCompany?.registrationNumber },
           {
             fieldLabel: 'Совет директоров',
-            fieldValue: currentCompany.hasBoardOfDirectors
+            fieldValue: currentCompany?.hasBoardOfDirectors
               ? 'Имеется'
               : 'Отсутствует'
           }

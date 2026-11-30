@@ -1,12 +1,9 @@
+import { useCallback, useMemo } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { meetingSchema } from '../../features/meeting/schema/meetingSchema';
 import type { TMeeting } from '../../features/meeting/types/currentMeeting';
-import {
-  Controller,
-  useForm,
-  type SubmitErrorHandler,
-  type SubmitHandler
-} from 'react-hook-form';
+import type { TMeetingParticipant } from '../../features/meetingParticipant/types/currentMeetingParticipant';
+import { Controller, useForm } from 'react-hook-form';
 import styles from './MeetingEditForm.module.css';
 import { CommonButton } from '../../shared/ui/common-button/CommonButton';
 import { MEETING_TYPE } from '../../shared/utils/meetingTypes';
@@ -15,7 +12,7 @@ import { DatePickerBasic } from '../../shared/ui/date-picker/DatePickerBasic';
 import { FormInput } from '../../shared/ui/input/FormInput';
 import { TimePickerBasic } from '../../shared/ui/time-picker/TimePickerBasic';
 import dayjs from 'dayjs';
-import type { TNewMeeting } from '../../features/meeting/types/newMeeting';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   getForm,
@@ -34,13 +31,35 @@ import {
   getChosenMeetingParticipants,
   getMeetingParticipants
 } from '../../features/meetingParticipant/getAllMeetingParticipants/meetingParticipants-slice';
-import type { TMeetingParticipant } from '../../features/meetingParticipant/types/currentMeetingParticipant';
-import customParseFormat from 'dayjs/plugin/customParseFormat';
 
 dayjs.extend(customParseFormat);
+
 type MeetingEditFormProps = {
   currentMeeting?: TMeeting;
   onSubmit: (meeting: TMeeting) => void;
+};
+
+const MEETING_TYPE_OPTIONS: { value: string; label: string }[] = [
+  { value: MEETING_TYPE['FMP'], label: MEETING_TYPE['FMP'] },
+  { value: MEETING_TYPE['FMS'], label: MEETING_TYPE['FMS'] },
+  { value: MEETING_TYPE['BOD'], label: MEETING_TYPE['BOD'] }
+];
+
+const findParticipant = (
+  id: string | undefined,
+  currentParticipants: ReturnType<typeof getMeetingParticipants>,
+  potentialParticipants: ReturnType<typeof getPotentionalMeetingParticpants>
+): TMeetingParticipant | undefined => {
+  if (!id) return undefined;
+  const numericId = Number(id);
+  return (
+    currentParticipants?.content?.find(
+      (p) => p.id === numericId || p.participant.id === numericId
+    ) ??
+    potentialParticipants?.content?.find(
+      (p) => p.id === numericId || p.participant.id === numericId
+    )
+  );
 };
 
 export const MeetingEditForm = ({
@@ -66,54 +85,40 @@ export const MeetingEditForm = ({
   const companyId = Number(params.companyId);
   const potentialParticipants = useSelector(getPotentionalMeetingParticpants);
   const currentParticipants = useSelector(getMeetingParticipants);
-  const secretary = findSecretary();
-  const chairman = findChairman();
   const meetingParticipants = useSelector(getChosenMeetingParticipants);
 
-  function findSecretary(): TMeetingParticipant {
-    let secretary = null;
-    if (currentMeeting && currentMeeting.secretaryId) {
-      secretary = currentParticipants?.content?.find(
-        (participant) => participant.id === Number(currentMeeting.secretaryId)
-      );
-    } else if (secretaryId != null) {
-      if (currentParticipants) {
-        secretary = currentParticipants?.content?.find(
-          (participant) => participant.participant.id === Number(secretaryId)
-        );
-      }
-      if (!secretary) {
-        secretary = potentialParticipants?.content?.find(
-          (participant) => participant.participant.id === Number(secretaryId)
-        );
-      }
-    }
-    return secretary;
-  }
+  const secretary = useMemo(
+    () =>
+      findParticipant(
+        currentMeeting?.secretaryId ?? secretaryId,
+        currentParticipants,
+        potentialParticipants
+      ),
+    [
+      currentMeeting?.secretaryId,
+      secretaryId,
+      currentParticipants,
+      potentialParticipants
+    ]
+  );
 
-  function findChairman(): TMeetingParticipant {
-    let chairman = null;
-    if (currentMeeting != null && currentMeeting.chairmanId != null) {
-      chairman = currentParticipants?.content?.find(
-        (participant) => participant.id === Number(currentMeeting.chairmanId)
-      );
-    } else if (chairmanId) {
-      if (currentParticipants) {
-        chairman = currentParticipants?.content?.find(
-          (participant) => participant.participant.id === Number(chairmanId)
-        );
-      }
-      if (!chairman) {
-        chairman = potentialParticipants?.content?.find(
-          (participant) => participant.participant.id === Number(chairmanId)
-        );
-      }
-    }
-    return chairman;
-  }
+  const chairman = useMemo(
+    () =>
+      findParticipant(
+        currentMeeting?.chairmanId ?? chairmanId,
+        currentParticipants,
+        potentialParticipants
+      ),
+    [
+      currentMeeting?.chairmanId,
+      chairmanId,
+      currentParticipants,
+      potentialParticipants
+    ]
+  );
 
   useEffect(() => {
-    if (currentMeeting)
+    if (currentMeeting) {
       dispatch(
         fetchMeetingParticipants({
           companyId,
@@ -121,7 +126,7 @@ export const MeetingEditForm = ({
           page: null
         })
       );
-
+    }
     if (meetingType) {
       dispatch(setFormValue({ field: 'companyId', value: companyId }));
       dispatch(
@@ -131,117 +136,68 @@ export const MeetingEditForm = ({
         })
       );
     }
-  }, [dispatch, meetingType, currentMeeting, companyId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch, meetingType, currentMeeting?.id, companyId]);
 
-  const { handleSubmit, control, register } = useForm<TMeeting | TNewMeeting>({
+  const { handleSubmit, control } = useForm({
     resolver: zodResolver(meetingSchema),
     mode: 'onSubmit',
     values: {
       ...form,
-      companyId: companyId.toString(),
-      dateOfMeeting: dayjs(dateOfMeeting).toDate(),
-      dateOfProtocol: dayjs(dateOfProtocol).toDate(),
-      startOfRegistration: dayjs(startOfRegistration).toDate(),
-      endOfRegistration: dayjs(endOfRegistration).toDate(),
-      startOfMeeting: dayjs(startOfMeeting).toDate(),
-      endOfMeeting: dayjs(endOfMeeting).toDate(),
-      secretaryId: secretaryId?.toString(),
-      chairmanId: chairmanId?.toString(),
-      meetingParticipants: meetingParticipants.map((participant) => ({
-        participantId: participant.participant.id,
-        isPresent: participant.isPresent
+      companyId: String(companyId),
+      dateOfMeeting: dateOfMeeting ? dayjs(dateOfMeeting).toDate() : null,
+      dateOfProtocol: dateOfProtocol ? dayjs(dateOfProtocol).toDate() : null,
+      startOfRegistration: startOfRegistration
+        ? dayjs(startOfRegistration).toDate()
+        : null,
+      endOfRegistration: endOfRegistration
+        ? dayjs(endOfRegistration).toDate()
+        : null,
+      startOfMeeting: startOfMeeting ? dayjs(startOfMeeting).toDate() : null,
+      endOfMeeting: endOfMeeting ? dayjs(endOfMeeting).toDate() : null,
+      secretaryId: secretaryId ?? undefined,
+      chairmanId: chairmanId ?? undefined,
+      meetingParticipants: meetingParticipants.map((p) => ({
+        participantId: p.participant.id,
+        isPresent: p.isPresent
       }))
     }
   });
 
-  const submit: SubmitHandler<TMeeting> = (data) => {
-    onSubmit({
-      ...data,
-      id: currentMeeting?.id || null
-    });
+  const submit = (data: TMeeting) => {
+    onSubmit({ ...data, id: currentMeeting?.id });
   };
 
-  const onInvalid: SubmitErrorHandler<TMeeting> = (errors) => {
-    console.error('Validation errors:', errors);
-  };
+  const handleDateChange =
+    (field: keyof Omit<TMeeting, 'id'>) => (date: Date | null) => {
+      if (!date) return;
+      dispatch(
+        setFormValue({
+          field,
+          value: dayjs(date).toISOString()
+        })
+      );
+    };
 
-  const handleMeetingTypeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    dispatch(setFormValue({ field: 'meetingType', value: e.target.value }));
-  };
+  const handleTimeChange =
+    (field: keyof Omit<TMeeting, 'id'>) => (date: Date | null) => {
+      if (!date) return;
+      dispatch(
+        setFormValue({
+          field,
+          value: dayjs(date).toISOString()
+        })
+      );
+    };
 
-  const handleDateOfMeetingChange = (date: Date) => {
-    dispatch(
-      setFormValue({
-        field: 'dateOfMeeting',
-        value: dayjs(date).toISOString()
-      })
-    );
-  };
+  const getParticipantExceptions = useCallback((): number[] => {
+    const exceptions: number[] = [];
+    if (chairmanId) exceptions.push(Number(chairmanId));
+    if (secretaryId) exceptions.push(Number(secretaryId));
+    return exceptions;
+  }, [chairmanId, secretaryId]);
 
-  const handleDateOfProtocolChange = (date: Date) => {
-    dispatch(
-      setFormValue({
-        field: 'dateOfProtocol',
-        value: dayjs(date).toISOString()
-      })
-    );
-  };
-
-  const handleStartOfRegistrationChange = (date: Date) => {
-    dispatch(
-      setFormValue({
-        field: 'startOfRegistration',
-        value: dayjs(date, 'HH:mm:ss.SSS').toISOString()
-      })
-    );
-  };
-
-  const handleEndOfRegistrationChange = (date: Date) => {
-    dispatch(
-      setFormValue({
-        field: 'endOfRegistration',
-        value: dayjs(date, 'HH:mm:ss.SSS').toISOString()
-      })
-    );
-  };
-
-  const handleStartOfMeetingChange = (date: Date) => {
-    dispatch(
-      setFormValue({
-        field: 'startOfMeeting',
-        value: dayjs(date, 'HH:mm:ss.SSS').toISOString()
-      })
-    );
-  };
-
-  const handleEndOfMeetingChange = (date: Date) => {
-    dispatch(
-      setFormValue({
-        field: 'endOfMeeting',
-        value: dayjs(date, 'HH:mm:ss.SSS').toISOString()
-      })
-    );
-  };
-
-  const handleTownChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    dispatch(setFormValue({ field: 'town', value: e.target.value }));
-  };
-
-  const handleAddressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    dispatch(setFormValue({ field: 'address', value: e.target.value }));
-  };
-
-  const getParticipantExceptions = (): number[] => {
-    const participantExceptions = [];
-    if (chairmanId) {
-      participantExceptions.push(chairmanId);
-    }
-
-    if (secretaryId) {
-      participantExceptions.push(secretaryId);
-    }
-    return participantExceptions;
-  };
+  const isEditingExisting = Boolean(currentMeeting);
 
   return (
     <div className={styles.wrapper}>
@@ -254,25 +210,16 @@ export const MeetingEditForm = ({
             <RadioSelector
               {...field}
               id='meetingType'
-              options={[
-                {
-                  value: MEETING_TYPE['FMP'],
-                  label: 'Общее собрание участников'
-                },
-                {
-                  value: MEETING_TYPE['FMS'],
-                  label: 'Общее собрание акционеров'
-                },
-                {
-                  value: MEETING_TYPE['BOD'],
-                  label: 'Совет директоров'
-                }
-              ]}
+              options={MEETING_TYPE_OPTIONS}
               row
               label='Вид собрания'
-              error={error != null}
+              error={!!error}
               helpText={error?.message}
-              onChange={handleMeetingTypeChange}
+              onChange={(e) =>
+                dispatch(
+                  setFormValue({ field: 'meetingType', value: e.target.value })
+                )
+              }
             />
           )}
         />
@@ -287,7 +234,7 @@ export const MeetingEditForm = ({
               label='Дата собрания'
               errorMessage={error?.message}
               errorState={!!error}
-              onChange={handleDateOfMeetingChange}
+              onChange={handleDateChange('dateOfMeeting')}
             />
           )}
         />
@@ -302,7 +249,7 @@ export const MeetingEditForm = ({
               label='Дата составления протокола'
               errorMessage={error?.message}
               errorState={!!error}
-              onChange={handleDateOfProtocolChange}
+              onChange={handleDateChange('dateOfProtocol')}
             />
           )}
         />
@@ -317,7 +264,7 @@ export const MeetingEditForm = ({
               label='Время начала регистрации участников собрания'
               errorMessage={error?.message}
               errorState={!!error}
-              onChange={handleStartOfRegistrationChange}
+              onChange={handleTimeChange('startOfRegistration')}
             />
           )}
         />
@@ -332,7 +279,7 @@ export const MeetingEditForm = ({
               label='Время окончания регистрации участников собрания'
               errorMessage={error?.message}
               errorState={!!error}
-              onChange={handleEndOfRegistrationChange}
+              onChange={handleTimeChange('endOfRegistration')}
             />
           )}
         />
@@ -347,7 +294,7 @@ export const MeetingEditForm = ({
               label='Время начала собрания'
               errorMessage={error?.message}
               errorState={!!error}
-              onChange={handleStartOfMeetingChange}
+              onChange={handleTimeChange('startOfMeeting')}
             />
           )}
         />
@@ -362,7 +309,7 @@ export const MeetingEditForm = ({
               label='Время завершения собрания'
               errorMessage={error?.message}
               errorState={!!error}
-              onChange={handleEndOfMeetingChange}
+              onChange={handleTimeChange('endOfMeeting')}
             />
           )}
         />
@@ -373,12 +320,11 @@ export const MeetingEditForm = ({
           render={({ field, fieldState: { error } }) => (
             <FormInput
               {...field}
-              value={town}
+              value={town ?? ''}
               label='Город проведения собрания'
               placeholder='Введите название города'
-              error={error != null}
+              error={!!error}
               helpText={error?.message}
-              onChange={handleTownChange}
             />
           )}
         />
@@ -389,70 +335,59 @@ export const MeetingEditForm = ({
           render={({ field, fieldState: { error } }) => (
             <FormInput
               {...field}
-              value={address}
+              value={address ?? ''}
               label='Адрес проведения собрания'
               placeholder='Введите адрес проведения собрания'
-              error={error != null}
+              error={!!error}
               helpText={error?.message}
-              onChange={handleAddressChange}
             />
           )}
         />
 
         <div className={styles.information}>
           <span>Председатель собрания:</span>
-          <span>
-            {chairman ? chairman?.participant.name : 'Председатель не выбран'}
-          </span>
+          <span>{chairman?.participant.name ?? 'Председатель не выбран'}</span>
           {meetingType ? (
             <Link
               to={`/company/${companyId}/meetings/new/chairman`}
               state={{
                 meetingType,
                 companyId,
-                meetingId: currentMeeting ? currentMeeting.id : null
+                meetingId: currentMeeting?.id ?? null
               }}
             >
               <CommonButton>Изменить председателя</CommonButton>
             </Link>
           ) : (
-            'Необходимо выбрать вид собрани'
+            'Необходимо выбрать вид собрания'
           )}
         </div>
 
         <div className={styles.information}>
           <span>Секретарь собрания:</span>
-          <span>
-            {secretary ? secretary?.participant.name : 'Секретарь не выбран'}
-          </span>
+          <span>{secretary?.participant.name ?? 'Секретарь не выбран'}</span>
           {meetingType ? (
             <Link
               to={`/company/${companyId}/meetings/new/secretary`}
               state={{
                 meetingType,
                 companyId,
-                meetingId: currentMeeting ? currentMeeting.id : null
+                meetingId: currentMeeting?.id ?? null
               }}
             >
               <CommonButton>Изменить секретаря</CommonButton>
             </Link>
           ) : (
-            'Необходимо выбрать вид собрани'
+            'Необходимо выбрать вид собрания'
           )}
         </div>
 
-        <input type='hidden' {...register('companyId')} value={companyId} />
-
-        <CommonButton
-          color='secondary'
-          onClick={handleSubmit(submit, onInvalid)}
-        >
+        <CommonButton color='secondary' onClick={handleSubmit(submit)}>
           Сохранить собрание
         </CommonButton>
       </form>
-      {currentMeeting ? (
-        <></>
-      ) : (
+
+      {!isEditingExisting && (
         <div className={styles.second_colomn}>
           <MeetingParticipantEditForm
             meetingType={meetingType}
