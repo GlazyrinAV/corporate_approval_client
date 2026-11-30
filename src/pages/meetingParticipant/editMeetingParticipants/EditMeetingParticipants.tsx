@@ -1,4 +1,3 @@
-import { useCallback, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { MeetingParticipantEditForm } from '../../../entities/meetingParticipant/meetingParticipantEditForm/MeetingParticipantEditForm';
 import { CommonButton } from '../../../shared/ui/common-button/CommonButton';
@@ -18,15 +17,10 @@ export const EditMeetingParticipants = () => {
   const params = useParams<{ companyId: string; meetingId: string }>();
   const chosenMeetingParticipants = useSelector(getChosenMeetingParticipants);
 
-  const paramsData = useMemo(
-    () => ({
-      companyId: Number(params?.companyId),
-      meetingId: Number(params?.meetingId)
-    }),
-    [params?.companyId, params?.meetingId]
-  );
+  const companyId = Number(params?.companyId);
+  const meetingId = Number(params?.meetingId);
 
-  const handleSave = useCallback(() => {
+  const handleSave = () => {
     if (chosenMeetingParticipants.length === 0) {
       console.error('No participants selected');
       return;
@@ -34,24 +28,26 @@ export const EditMeetingParticipants = () => {
 
     dispatch(
       saveMeetingParticipants({
-        ...paramsData,
+        companyId,
+        meetingId,
         participants: chosenMeetingParticipants
       })
     );
 
     dispatch(
       fetchMeetingParticipants({
-        ...paramsData,
+        companyId,
+        meetingId,
         page: 1
       })
     );
 
-    navigate(routeBuilders.meetingParticipants(paramsData));
-  }, [dispatch, navigate, paramsData, chosenMeetingParticipants]);
+    navigate(routeBuilders.meetingParticipants({ companyId, meetingId }));
+  };
 
-  const handleBack = useCallback(() => {
-    navigate(routeBuilders.meetingParticipants(paramsData));
-  }, [navigate, paramsData]);
+  const handleBack = () => {
+    navigate(routeBuilders.meetingParticipants({ companyId, meetingId }));
+  };
 
   return (
     <section className={styles.wraper}>

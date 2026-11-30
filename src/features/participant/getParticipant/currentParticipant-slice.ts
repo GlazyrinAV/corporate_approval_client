@@ -40,28 +40,34 @@ export const fetchParticipantById = createAsyncThunk<
 export const saveParticipant = createAsyncThunk<
   TParticipant,
   TNewParticipantApi
->('participant/saveParticipant', async ({ companyId, participant }, { dispatch }) => {
-  const newParticipant = saveParticipantApi(companyId, participant);
-  await dispatch(fetchParticipants({ companyId, page: 1 }));
-  return newParticipant;
-});
+>(
+  'participant/saveParticipant',
+  async ({ companyId, participant }, { dispatch }) => {
+    const newParticipant = saveParticipantApi(companyId, participant);
+    await dispatch(fetchParticipants({ companyId, page: 1 }));
+    return newParticipant;
+  }
+);
 
 export const updateParticipant = createAsyncThunk<
   TParticipant,
   TUpdateParticipantApi
->('participant/updateParticipant', async ({ companyId, participant }, { dispatch }) => {
-  const updatedParticipant = updateParticipantApi(companyId, participant);
-  await dispatch(fetchParticipants({ companyId, page: 1 }));
-  return updatedParticipant;
-});
+>(
+  'participant/updateParticipant',
+  async ({ companyId, participant }, { dispatch }) => {
+    const updatedParticipant = updateParticipantApi(companyId, participant);
+    await dispatch(fetchParticipants({ companyId, page: 1 }));
+    return updatedParticipant;
+  }
+);
 
-export const removeParticipant = createAsyncThunk<
-  void,
-  TParticipantApi
->('participant/removeParticipant', async ({ companyId, participantId }, { dispatch }) => {
-  await deleteParticipantApi(companyId, participantId);
-  await dispatch(fetchParticipants({ companyId, page: 1 }));
-});
+export const removeParticipant = createAsyncThunk<void, TParticipantApi>(
+  'participant/removeParticipant',
+  async ({ companyId, participantId }, { dispatch }) => {
+    await deleteParticipantApi(companyId, participantId);
+    await dispatch(fetchParticipants({ companyId, page: 1 }));
+  }
+);
 
 const initialCurrentParticipantState: TCurrentParticipantState = {
   participant: null,
@@ -140,4 +146,5 @@ export const currentParticipantSlice = createSlice({
 });
 
 export default currentParticipantSlice;
-export const { getCurrentParticipant } = currentParticipantSlice.selectors;
+export const { getCurrentParticipant, getError } =
+  currentParticipantSlice.selectors;

@@ -1,4 +1,3 @@
-import { useCallback, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import styles from './MeetingsList.module.css';
 import { CommonButton } from '../../../shared/ui/common-button/CommonButton';
@@ -12,23 +11,16 @@ export const MeetingsList = () => {
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
   const params = useParams<{ companyId: string }>();
+  const companyId = Number(params?.companyId);
 
-  const companyId = useMemo(
-    () => Number(params?.companyId),
-    [params?.companyId]
-  );
+  const handleClick = (meetingId: number) => {
+    navigate(routeBuilders.currentMeeting({ companyId, meetingId }));
+  };
 
-  const handleClick = useCallback(
-    (meetingId: number) => {
-      navigate(routeBuilders.currentMeeting({ companyId, meetingId }));
-    },
-    [navigate, companyId]
-  );
-
-  const handleAddMeeting = useCallback(() => {
+  const handleAddMeeting = () => {
     dispatch(clearFormValues());
     navigate(routeBuilders.newMeeting({ companyId }));
-  }, [dispatch, navigate, companyId]);
+  };
 
   return (
     <section className={styles.wraper}>

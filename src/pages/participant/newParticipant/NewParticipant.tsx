@@ -10,12 +10,15 @@ export const NewParticipant = () => {
   const params = useParams<{ companyId: string }>();
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
+
   const companyId = Number(params?.companyId);
 
+  if (Number.isNaN(companyId)) {
+    return <p>Некорректные параметры URL</p>;
+  }
+
   const handleSubmit = (participant: TNewParticipant) => {
-    dispatch(
-      saveParticipant({ companyId: companyId, participant: participant })
-    );
+    dispatch(saveParticipant({ companyId, participant }));
     navigate(routeBuilders.participants({ companyId }));
   };
 

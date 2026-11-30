@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import styles from './CurrentMeeting.module.css';
 import { CommonButton } from '../../../shared/ui/common-button/CommonButton';
@@ -23,35 +23,24 @@ export const CurrentMeeting = () => {
   const meeting = useSelector(getCurrentMeeting);
   const isLoading = useSelector(getIsLoading);
 
-  const companyId = useMemo(
-    () => Number(params?.companyId),
-    [params?.companyId]
-  );
-  const meetingId = useMemo(
-    () => Number(params?.meetingId),
-    [params?.meetingId]
-  );
-
-  const meetingParams = useMemo(
-    () => ({ companyId, meetingId }),
-    [companyId, meetingId]
-  );
+  const companyId = Number(params?.companyId);
+  const meetingId = Number(params?.meetingId);
 
   useEffect(() => {
-    dispatch(fetchMeetingById(meetingParams));
-  }, [dispatch, meetingParams]);
+    dispatch(fetchMeetingById({ companyId, meetingId }));
+  }, [dispatch, companyId, meetingId]);
 
-  const handleDelete = useCallback(() => {
-    dispatch(removeMeeting(meetingParams));
+  const handleDelete = () => {
+    dispatch(removeMeeting({ companyId, meetingId }));
     navigate(routeBuilders.meetings({ companyId }));
-  }, [dispatch, meetingParams, navigate, companyId]);
+  };
 
-  const handleEdit = useCallback(() => {
+  const handleEdit = () => {
     if (meeting) {
       dispatch(loadDefaultValues(meeting));
-      navigate(routeBuilders.editMeeting(meetingParams));
+      navigate(routeBuilders.editMeeting({ companyId, meetingId }));
     }
-  }, [dispatch, meeting, meetingParams, navigate]);
+  };
 
   const hasData = !isLoading && meeting != null;
 
@@ -78,7 +67,7 @@ export const CurrentMeeting = () => {
         ) : meeting ? (
           <MeetingInfo meeting={meeting} />
         ) : (
-          'Данные о собрании отсутствуют'
+          <p>Данные о собрании отсутствуют</p>
         )}
       </section>
 

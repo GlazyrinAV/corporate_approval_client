@@ -1,4 +1,3 @@
-import { useCallback, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router';
 import { getCurrentMeeting } from '../../../features/meeting/getMeeting/currentMeeting-slice';
@@ -13,21 +12,14 @@ export const EditMeetingPage = () => {
   const currentMeeting = useSelector(getCurrentMeeting);
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
+  const companyId = Number(params?.companyId);
 
-  const companyId = useMemo(
-    () => Number(params?.companyId),
-    [params?.companyId]
-  );
-
-  const handleSubmit = useCallback(
-    (meeting: TMeeting) => {
-      dispatch(updateMeeting({ companyId, meeting }));
-      navigate(
-        routeBuilders.currentMeeting({ companyId, meetingId: meeting.id })
-      );
-    },
-    [dispatch, navigate, companyId]
-  );
+  const handleSubmit = (meeting: TMeeting) => {
+    dispatch(updateMeeting({ companyId, meeting }));
+    navigate(
+      routeBuilders.currentMeeting({ companyId, meetingId: meeting.id })
+    );
+  };
 
   return (
     <EditMeeting currentMeeting={currentMeeting} onSubmit={handleSubmit} />

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate, useParams } from 'react-router';
 import type { AppDispatch } from '../../../app/store';
@@ -16,11 +16,7 @@ export const NewMeeting = () => {
   const params = useParams<{ companyId: string }>();
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
-
-  const companyId = useMemo(
-    () => Number(params?.companyId),
-    [params?.companyId]
-  );
+  const companyId = Number(params?.companyId);
 
   useEffect(() => {
     dispatch(clearMeetingParticipants());
@@ -28,13 +24,10 @@ export const NewMeeting = () => {
     dispatch(clearPotentialList());
   }, [dispatch]);
 
-  const handleSubmit = useCallback(
-    (meeting: TNewMeeting) => {
-      dispatch(saveMeeting({ companyId, meeting }));
-      navigate(routeBuilders.meetings({ companyId }));
-    },
-    [dispatch, navigate, companyId]
-  );
+  const handleSubmit = (meeting: TNewMeeting) => {
+    dispatch(saveMeeting({ companyId, meeting }));
+    navigate(routeBuilders.meetings({ companyId }));
+  };
 
   return <EditMeeting onSubmit={handleSubmit} />;
 };

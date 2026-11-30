@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router';
 import type { AppDispatch } from '../../../app/store';
@@ -24,22 +24,23 @@ export const CurrentMeetingParticipant = () => {
   const meetingParticipant = useSelector(getCurrentMeetingParticipant);
   const isLoading = useSelector(getIsLoading);
 
-  const paramsData = useMemo(
-    () => ({
-      companyId: Number(params?.companyId),
-      meetingId: Number(params?.meetingId),
-      meetingParticipantId: Number(params?.meetingParticipantId)
-    }),
-    [params?.companyId, params?.meetingId, params?.meetingParticipantId]
-  );
+  const companyId = Number(params?.companyId);
+  const meetingId = Number(params?.meetingId);
+  const meetingParticipantId = Number(params?.meetingParticipantId);
 
   useEffect(() => {
-    dispatch(fetchMeetingParticipantById(paramsData));
-  }, [dispatch, paramsData]);
+    dispatch(
+      fetchMeetingParticipantById({
+        companyId,
+        meetingId,
+        meetingParticipantId
+      })
+    );
+  }, [dispatch, companyId, meetingId, meetingParticipantId]);
 
-  const handleBack = useCallback(() => {
-    navigate(routeBuilders.meetingParticipants(paramsData));
-  }, [navigate, paramsData]);
+  const handleBack = () => {
+    navigate(routeBuilders.meetingParticipants({ companyId, meetingId }));
+  };
 
   return (
     <div className={styles.container}>
@@ -52,7 +53,7 @@ export const CurrentMeetingParticipant = () => {
         ) : meetingParticipant ? (
           <MeetingParticipantInfo meetingParticipant={meetingParticipant} />
         ) : (
-          'Данные об участнике собрания отсутствуют'
+          <p>Данные об участнике собрания отсутствуют</p>
         )}
       </section>
     </div>

@@ -1,4 +1,3 @@
-import { useCallback, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { PotentialMeetingParticipantsInfoForNewMeeting } from '../../../features/meetingParticipant/getPotentialMeetingParticipants/PotentialMeetingParticipantsInfoForNewMeeting';
 import type { AppDispatch } from '../../../app/store';
@@ -12,23 +11,16 @@ export const PotentialChairman = () => {
   const navigate = useNavigate();
   const { state } = useLocation();
   const meetingId = (state as { meetingId?: number } | null)?.meetingId;
+  const companyId = Number(params?.companyId);
 
-  const companyId = useMemo(
-    () => Number(params?.companyId),
-    [params?.companyId]
-  );
-
-  const handleClick = useCallback(
-    (id: number) => {
-      dispatch(setFormValue({ field: 'chairmanId', value: id }));
-      if (meetingId) {
-        navigate(routeBuilders.editMeeting({ companyId, meetingId }));
-      } else {
-        navigate(routeBuilders.newMeeting({ companyId }));
-      }
-    },
-    [dispatch, navigate, companyId, meetingId]
-  );
+  const handleClick = (id: number) => {
+    dispatch(setFormValue({ field: 'chairmanId', value: id }));
+    if (meetingId) {
+      navigate(routeBuilders.editMeeting({ companyId, meetingId }));
+    } else {
+      navigate(routeBuilders.newMeeting({ companyId }));
+    }
+  };
 
   return (
     <PotentialMeetingParticipantsInfoForNewMeeting onClick={handleClick} />

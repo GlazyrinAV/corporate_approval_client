@@ -11,29 +11,35 @@ import { routeBuilders } from '../../../app/routes';
 
 export const EditParticipantPage = () => {
   const params = useParams<{ companyId: string; participantId?: string }>();
-  const companyId = Number(params?.companyId);
-  const currentParticipant = useSelector(getCurrentParticipant);
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
+  const currentParticipant = useSelector(getCurrentParticipant);
+
+  const companyId = Number(params?.companyId);
+  const participantId = Number(params?.participantId);
 
   const handleSubmit = (participant: TParticipant) => {
     dispatch(
       updateParticipant({
-        companyId: companyId,
-        participant: participant
+        companyId,
+        participant
       })
     );
     navigate(
       routeBuilders.currentParticipant({
         companyId,
-        participantId: currentParticipant.id
+        participantId
       })
     );
   };
 
+  if (Number.isNaN(companyId) || Number.isNaN(participantId)) {
+    return <p>Некорректные параметры URL</p>;
+  }
+
   return (
     <EditParticipant
-      currentParticipant={currentParticipant}
+      currentParticipant={currentParticipant ?? undefined}
       onSubmit={handleSubmit}
     />
   );

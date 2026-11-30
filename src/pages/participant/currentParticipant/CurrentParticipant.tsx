@@ -6,12 +6,10 @@ import type { AppDispatch } from '../../../app/store';
 import {
   fetchParticipantById,
   getCurrentParticipant,
+  getError,
   removeParticipant
 } from '../../../features/participant/getParticipant/currentParticipant-slice';
-import {
-  fetchParticipants,
-  getIsLoading
-} from '../../../features/participant/getAll/participants-slice';
+import { getIsLoading } from '../../../features/participant/getAll/participants-slice';
 import { ParticipantInfo } from '../../../features/participant/getParticipant/ParticipantInfo';
 import { useEffect } from 'react';
 import { Preloader } from '../../../shared/ui/preloader/Preloader';
@@ -25,24 +23,16 @@ export const CurrentParticipant = () => {
   const participantId = Number(params?.participantId);
   const participant = useSelector(getCurrentParticipant);
   const isLoading = useSelector(getIsLoading);
+  const error = useSelector(getError);
 
   useEffect(() => {
-    dispatch(
-      fetchParticipantById({
-        companyId: companyId,
-        participantId: participantId
-      })
-    );
+    if (Number.isNaN(companyId) || Number.isNaN(participantId)) return;
+
+    dispatch(fetchParticipantById({ companyId, participantId }));
   }, [dispatch, companyId, participantId]);
 
   const handleDelete = () => {
-    dispatch(
-      removeParticipant({
-        companyId: companyId,
-        participantId: participantId
-      })
-    );
-    dispatch(fetchParticipants({ companyId: companyId, page: 1 }));
+    dispatch(removeParticipant({ companyId, participantId }));
     navigate(routeBuilders.participants({ companyId }));
   };
 
@@ -73,10 +63,12 @@ export const CurrentParticipant = () => {
       <section>
         {isLoading ? (
           <Preloader />
+        ) : error ? (
+          <p className={styles.error}>{String(error)}</p>
         ) : participant ? (
           <ParticipantInfo participant={participant} />
         ) : (
-          'Данные отсутствуют'
+          <p>Данные отсутствуют</p>
         )}
       </section>
     </div>

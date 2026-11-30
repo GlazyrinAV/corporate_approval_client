@@ -1,4 +1,3 @@
-import { useCallback, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import styles from './MeetingParticipantList.module.css';
 import { CommonButton } from '../../../shared/ui/common-button/CommonButton';
@@ -9,33 +8,26 @@ export const MeetingParticipantsList = () => {
   const navigate = useNavigate();
   const params = useParams<{ companyId: string; meetingId: string }>();
 
-  const paramsData = useMemo(
-    () => ({
-      companyId: Number(params?.companyId),
-      meetingId: Number(params?.meetingId)
-    }),
-    [params?.companyId, params?.meetingId]
-  );
+  const companyId = Number(params?.companyId);
+  const meetingId = Number(params?.meetingId);
 
-  const handleClick = useCallback(
-    (participantId: number) => {
-      navigate(
-        routeBuilders.currentMeetingParticipant({
-          ...paramsData,
-          meetingParticipantId: participantId
-        })
-      );
-    },
-    [navigate, paramsData]
-  );
+  const handleClick = (participantId: number) => {
+    navigate(
+      routeBuilders.currentMeetingParticipant({
+        companyId,
+        meetingId,
+        meetingParticipantId: participantId
+      })
+    );
+  };
 
-  const handleBack = useCallback(() => {
-    navigate(routeBuilders.currentMeeting(paramsData));
-  }, [navigate, paramsData]);
+  const handleBack = () => {
+    navigate(routeBuilders.currentMeeting({ companyId, meetingId }));
+  };
 
-  const handleEdit = useCallback(() => {
-    navigate(routeBuilders.editMeetingParticipants(paramsData));
-  }, [navigate, paramsData]);
+  const handleEdit = () => {
+    navigate(routeBuilders.editMeetingParticipants({ companyId, meetingId }));
+  };
 
   return (
     <section className={styles.wraper}>
@@ -46,8 +38,8 @@ export const MeetingParticipantsList = () => {
         </CommonButton>
       </div>
       <MeetingParticipantsInfo
-        companyId={paramsData.companyId}
-        meetingId={paramsData.meetingId}
+        companyId={companyId}
+        meetingId={meetingId}
         onClick={handleClick}
       />
     </section>
