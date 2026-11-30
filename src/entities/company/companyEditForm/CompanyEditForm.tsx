@@ -4,38 +4,44 @@ import { CommonButton } from '../../../shared/ui/common-button/CommonButton';
 import { RadioSelector } from '../../../shared/ui/radio-selector/RadioSelector';
 import { Switcher } from '../../../shared/ui/switcher/Switcher';
 import type { TCompany } from '../../../features/company/types/currentCompany';
-import {
-  Controller,
-  useForm,
-  type SubmitErrorHandler,
-  type SubmitHandler
-} from 'react-hook-form';
+import type { CompanyTypeKey } from '../../../shared/utils/companyTypes';
+import { Controller, useForm } from 'react-hook-form';
 import { companySchema } from '../../../features/company/schema/companySchema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { TNewCompany } from '../../../features/company/types/newCompany';
+import type { z } from 'zod';
 
 type CompanyEditFormProps = {
   currentCompany?: TCompany;
   onSubmit: (company: TCompany) => void;
 };
 
+type FormValues = z.infer<typeof companySchema>;
+
+const COMPANY_TYPE_OPTIONS: { value: CompanyTypeKey; label: string }[] = [
+  { value: 'LLC', label: 'ООО' },
+  { value: 'JSC', label: 'АО' }
+];
+
 export const EditCompanyForm = ({
   currentCompany,
   onSubmit
 }: CompanyEditFormProps) => {
-  const { handleSubmit, control } = useForm<TCompany | TNewCompany>({
-    resolver: zodResolver(companySchema)
+  const { handleSubmit, control } = useForm<FormValues>({
+    resolver: zodResolver(companySchema),
+    defaultValues: {
+      title: currentCompany?.title ?? '',
+      inn: currentCompany?.inn ?? '',
+      registrationNumber: currentCompany?.registrationNumber ?? '',
+      companyType: currentCompany?.companyType,
+      hasBoardOfDirectors: currentCompany?.hasBoardOfDirectors ?? false
+    }
   });
 
-  const submit: SubmitHandler<TCompany> = (data) => {
+  const submit = (data: FormValues) => {
     onSubmit({
       ...data,
-      id: currentCompany?.id || null
-    });
-  };
-
-  const onInvalid: SubmitErrorHandler<TCompany> = (errors) => {
-    console.error('Validation errors:', errors);
+      id: currentCompany?.id
+    } as TCompany);
   };
 
   return (
@@ -43,13 +49,13 @@ export const EditCompanyForm = ({
       <Controller
         name='title'
         control={control}
-        defaultValue={currentCompany?.title}
+        defaultValue=''
         render={({ field, fieldState: { error } }) => (
           <FormInput
             {...field}
             label='Название компании'
             placeholder='Введите название компании'
-            error={error != null}
+            error={!!error}
             helpText={error?.message}
           />
         )}
@@ -57,14 +63,13 @@ export const EditCompanyForm = ({
       <Controller
         name='inn'
         control={control}
-        defaultValue={currentCompany?.inn.toString()}
+        defaultValue=''
         render={({ field, fieldState: { error } }) => (
           <FormInput
             {...field}
-            value={field.value ? String(field.value) : ''}
             label='ИНН'
             placeholder='Введите ИНН'
-            error={error != null}
+            error={!!error}
             helpText={error?.message}
           />
         )}
@@ -72,14 +77,13 @@ export const EditCompanyForm = ({
       <Controller
         name='registrationNumber'
         control={control}
-        defaultValue={currentCompany?.registrationNumber.toString()}
+        defaultValue=''
         render={({ field, fieldState: { error } }) => (
           <FormInput
             {...field}
-            value={field.value ? String(field.value) : ''}
             label='ОГРН'
             placeholder='Введите ОГРН'
-            error={error != null}
+            error={!!error}
             helpText={error?.message}
           />
         )}
@@ -87,38 +91,31 @@ export const EditCompanyForm = ({
       <Controller
         name='hasBoardOfDirectors'
         control={control}
-        defaultValue={
-          currentCompany ? currentCompany?.hasBoardOfDirectors : false
-        }
-        render={({ field }) => <Switcher {...field} label='Совет директоров' />}
+        defaultValue={false}
+        render={({ field }) => (
+          <div className={styles.board_switcher}>
+            <Switcher {...field} label='Совет директоров' />
+          </div>
+        )}
       />
       <Controller
         name='companyType'
         control={control}
-        defaultValue={currentCompany?.companyType ?? null}
+        defaultValue={undefined}
         render={({ field, fieldState: { error } }) => (
           <RadioSelector
             {...field}
             id='CompanyOrganizationForm'
-            options={[
-              {
-                value: 'LLC',
-                label: 'ООО'
-              },
-              {
-                value: 'JSC',
-                label: 'АО'
-              }
-            ]}
+            options={COMPANY_TYPE_OPTIONS}
             row
             label='Организационная форма'
-            error={error != null}
+            error={!!error}
             helpText={error?.message}
           />
         )}
       />
 
-      <CommonButton color='secondary' onClick={handleSubmit(submit, onInvalid)}>
+      <CommonButton color='secondary' onClick={handleSubmit(submit)}>
         Сохранить компанию
       </CommonButton>
     </form>

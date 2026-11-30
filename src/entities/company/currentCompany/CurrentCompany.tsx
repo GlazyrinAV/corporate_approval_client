@@ -12,29 +12,22 @@ type CurrentCompanyProps = {
 export const CurrentCompany = ({ currentCompany }: CurrentCompanyProps) => {
   return (
     <CommonCard
-      key={currentCompany?.id}
       title='Информация о компании'
       horizontal
       content={{
         data: [
-          { fieldLabel: 'Наименование', fieldValue: currentCompany?.title },
+          { fieldLabel: 'Наименование', fieldValue: currentCompany.title },
           {
             fieldLabel: 'Вид компании',
             fieldValue:
-              COMPANY_TYPE[currentCompany?.companyType as CompanyTypeKey] ??
-              currentCompany?.companyType
+              COMPANY_TYPE[currentCompany.companyType as CompanyTypeKey] ??
+              currentCompany.companyType
           },
-          {
-            fieldLabel: 'ИНН',
-            fieldValue: String(currentCompany?.inn)
-          },
-          {
-            fieldLabel: 'ОГРН',
-            fieldValue: String(currentCompany?.registrationNumber)
-          },
+          { fieldLabel: 'ИНН', fieldValue: currentCompany.inn },
+          { fieldLabel: 'ОГРН', fieldValue: currentCompany.registrationNumber },
           {
             fieldLabel: 'Совет директоров',
-            fieldValue: currentCompany?.hasBoardOfDirectors
+            fieldValue: currentCompany.hasBoardOfDirectors
               ? 'Имеется'
               : 'Отсутствует'
           }

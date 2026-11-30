@@ -5,3 +5,7 @@
   align-self: flex-start;
   margin: 30px 20px;
 }
+
+.board_switcher {
+  align-self: flex-start;
+}
