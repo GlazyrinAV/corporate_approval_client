@@ -1,41 +1,41 @@
 import { useCallback, useMemo } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { meetingSchema } from '../../features/meeting/schema/meetingSchema';
-import type { TMeeting } from '../../features/meeting/types/currentMeeting';
-import type { TMeetingParticipant } from '../../features/meetingParticipant/types/currentMeetingParticipant';
+import { meetingSchema } from '../../../features/meeting/schema/meetingSchema';
+import type { TMeeting } from '../../../features/meeting/types/currentMeeting';
+import type { TMeetingParticipant } from '../../../features/meetingParticipant/types/currentMeetingParticipant';
 import { Controller, useForm } from 'react-hook-form';
 import styles from './MeetingEditForm.module.css';
-import { CommonButton } from '../../shared/ui/common-button/CommonButton';
-import { MEETING_TYPE } from '../../shared/utils/meetingTypes';
-import { RadioSelector } from '../../shared/ui/radio-selector/RadioSelector';
-import { DatePickerBasic } from '../../shared/ui/date-picker/DatePickerBasic';
-import { FormInput } from '../../shared/ui/input/FormInput';
-import { TimePickerBasic } from '../../shared/ui/time-picker/TimePickerBasic';
+import { CommonButton } from '../../../shared/ui/common-button/CommonButton';
+import { MEETING_TYPE } from '../../../shared/utils/meetingTypes';
+import { RadioSelector } from '../../../shared/ui/radio-selector/RadioSelector';
+import { DatePickerBasic } from '../../../shared/ui/date-picker/DatePickerBasic';
+import { FormInput } from '../../../shared/ui/input/FormInput';
+import { TimePickerBasic } from '../../../shared/ui/time-picker/TimePickerBasic';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   getForm,
   setFormValue
-} from '../../features/meeting/editMeeting/EditMeeting-slice';
+} from '../../../features/meeting/editMeeting/EditMeeting-slice';
 import { useEffect } from 'react';
 import {
   fetchPotentialMeetingParticipantsForNewMeeting,
   getPotentionalMeetingParticpants
-} from '../../features/meetingParticipant/getPotentialMeetingParticipants/potentialMeetingParticipants-slice';
-import type { AppDispatch } from '../../app/store';
+} from '../../../features/meetingParticipant/getPotentialMeetingParticipants/potentialMeetingParticipants-slice';
+import type { AppDispatch } from '../../../app/store';
 import { Link, useParams } from 'react-router';
-import { MeetingParticipantEditForm } from '../meetingParticipant/meetingParticipantEditForm/MeetingParticipantEditForm';
+import { MeetingParticipantEditForm } from '../../meetingParticipant/meetingParticipantEditForm/MeetingParticipantEditForm';
 import {
   fetchMeetingParticipants,
   getChosenMeetingParticipants,
   getMeetingParticipants
-} from '../../features/meetingParticipant/getAllMeetingParticipants/meetingParticipants-slice';
+} from '../../../features/meetingParticipant/getAllMeetingParticipants/meetingParticipants-slice';
+import { routeBuilders } from '../../../app/routes';
 
 dayjs.extend(customParseFormat);
 
 type MeetingEditFormProps = {
-  currentMeeting?: TMeeting;
   onSubmit: (meeting: TMeeting) => void;
 };
 
@@ -62,10 +62,7 @@ const findParticipant = (
   );
 };
 
-export const MeetingEditForm = ({
-  currentMeeting,
-  onSubmit
-}: MeetingEditFormProps) => {
+export const MeetingEditForm = ({ onSubmit }: MeetingEditFormProps) => {
   const { form } = useSelector(getForm);
   const {
     meetingType,
@@ -81,48 +78,31 @@ export const MeetingEditForm = ({
     chairmanId
   } = form;
   const dispatch = useDispatch<AppDispatch>();
-  const params = useParams<{ companyId: string }>();
+  const params = useParams<{ companyId: string; meetingId: string }>();
   const companyId = Number(params.companyId);
+  const meetingId = Number(params.meetingId);
   const potentialParticipants = useSelector(getPotentionalMeetingParticpants);
   const currentParticipants = useSelector(getMeetingParticipants);
   const meetingParticipants = useSelector(getChosenMeetingParticipants);
 
   const secretary = useMemo(
     () =>
-      findParticipant(
-        currentMeeting?.secretaryId ?? secretaryId,
-        currentParticipants,
-        potentialParticipants
-      ),
-    [
-      currentMeeting?.secretaryId,
-      secretaryId,
-      currentParticipants,
-      potentialParticipants
-    ]
+      findParticipant(secretaryId, currentParticipants, potentialParticipants),
+    [secretaryId, currentParticipants, potentialParticipants]
   );
 
   const chairman = useMemo(
     () =>
-      findParticipant(
-        currentMeeting?.chairmanId ?? chairmanId,
-        currentParticipants,
-        potentialParticipants
-      ),
-    [
-      currentMeeting?.chairmanId,
-      chairmanId,
-      currentParticipants,
-      potentialParticipants
-    ]
+      findParticipant(chairmanId, currentParticipants, potentialParticipants),
+    [chairmanId, currentParticipants, potentialParticipants]
   );
 
   useEffect(() => {
-    if (currentMeeting) {
+    if (meetingId) {
       dispatch(
         fetchMeetingParticipants({
           companyId,
-          meetingId: currentMeeting.id,
+          meetingId,
           page: null
         })
       );
@@ -136,10 +116,9 @@ export const MeetingEditForm = ({
         })
       );
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dispatch, meetingType, currentMeeting?.id, companyId]);
+  }, [dispatch, meetingType, companyId, meetingId]);
 
-  const { handleSubmit, control } = useForm({
+  const { control } = useForm({
     resolver: zodResolver(meetingSchema),
     mode: 'onSubmit',
     values: {
@@ -164,9 +143,49 @@ export const MeetingEditForm = ({
     }
   });
 
-  const submit = (data: TMeeting) => {
-    onSubmit({ ...data, id: currentMeeting?.id });
+  const handleFormSubmit = () => {
+    const meetingParticipantsData = meetingParticipants.map((p) => ({
+      participantId: p.participant.id,
+      isPresent: p.isPresent
+    }));
+
+    const formData: Record<string, unknown> = {
+      ...form,
+      id: meetingId ?? null,
+      companyId: String(companyId),
+      dateOfMeeting: dateOfMeeting ? dayjs(dateOfMeeting).toDate() : null,
+      dateOfProtocol: dateOfProtocol ? dayjs(dateOfProtocol).toDate() : null,
+      startOfRegistration: startOfRegistration
+        ? dayjs(startOfRegistration).toDate()
+        : null,
+      endOfRegistration: endOfRegistration
+        ? dayjs(endOfRegistration).toDate()
+        : null,
+      startOfMeeting: startOfMeeting ? dayjs(startOfMeeting).toDate() : null,
+      endOfMeeting: endOfMeeting ? dayjs(endOfMeeting).toDate() : null,
+      secretaryId: secretaryId?.toString() ?? undefined,
+      chairmanId: chairmanId?.toString() ?? undefined,
+      meetingParticipants: meetingParticipantsData
+    };
+
+    const result = meetingSchema.safeParse(formData);
+    if (!result.success) {
+      return;
+    }
+
+    onSubmit({ ...result.data } as TMeeting);
   };
+
+  const handleDataChange =
+    (field: keyof Omit<TMeeting, 'id'>) =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      dispatch(
+        setFormValue({
+          field,
+          value: e.target.value
+        })
+      );
+    };
 
   const handleDateChange =
     (field: keyof Omit<TMeeting, 'id'>) => (date: Date | null) => {
@@ -197,7 +216,7 @@ export const MeetingEditForm = ({
     return exceptions;
   }, [chairmanId, secretaryId]);
 
-  const isEditingExisting = Boolean(currentMeeting);
+  const isEditingExisting = Boolean(meetingId);
 
   return (
     <div className={styles.wrapper}>
@@ -325,6 +344,7 @@ export const MeetingEditForm = ({
               placeholder='Введите название города'
               error={!!error}
               helpText={error?.message}
+              onChange={handleDataChange('town')}
             />
           )}
         />
@@ -340,49 +360,66 @@ export const MeetingEditForm = ({
               placeholder='Введите адрес проведения собрания'
               error={!!error}
               helpText={error?.message}
+              onChange={handleDataChange('address')}
             />
           )}
         />
 
-        <div className={styles.information}>
-          <span>Председатель собрания:</span>
-          <span>{chairman?.participant.name ?? 'Председатель не выбран'}</span>
-          {meetingType ? (
-            <Link
-              to={`/company/${companyId}/meetings/new/chairman`}
-              state={{
-                meetingType,
-                companyId,
-                meetingId: currentMeeting?.id ?? null
-              }}
-            >
-              <CommonButton>Изменить председателя</CommonButton>
-            </Link>
-          ) : (
-            'Необходимо выбрать вид собрания'
-          )}
+        <div className={styles.participants_info}>
+          <div className={styles.information}>
+            <span className={styles.label}>Председатель собрания:</span>
+            {meetingType && (
+              <span className={styles.value}>
+                {chairman?.participant.name ?? <p>Председатель не выбран</p>}
+              </span>
+            )}
+            {meetingType ? (
+              <Link
+                className={styles.action}
+                to={routeBuilders.changeChairman({ companyId })}
+                state={{
+                  meetingType,
+                  companyId,
+                  meetingId: meetingId ?? null
+                }}
+              >
+                <CommonButton>Изменить председателя</CommonButton>
+              </Link>
+            ) : (
+              <span className={styles.error}>
+                Для изменения необходимо выбрать вид собрания
+              </span>
+            )}
+          </div>
+
+          <div className={styles.information}>
+            <span className={styles.label}>Секретарь собрания:</span>
+            {meetingType && (
+              <span className={styles.value}>
+                {secretary?.participant.name ?? <p>Секретарь не выбран</p>}
+              </span>
+            )}
+            {meetingType ? (
+              <Link
+                className={styles.action}
+                to={routeBuilders.changeSecretary({ companyId })}
+                state={{
+                  meetingType,
+                  companyId,
+                  meetingId: meetingId ?? null
+                }}
+              >
+                <CommonButton>Изменить секретаря</CommonButton>
+              </Link>
+            ) : (
+              <span className={styles.error}>
+                Для изменения необходимо выбрать вид собрания
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className={styles.information}>
-          <span>Секретарь собрания:</span>
-          <span>{secretary?.participant.name ?? 'Секретарь не выбран'}</span>
-          {meetingType ? (
-            <Link
-              to={`/company/${companyId}/meetings/new/secretary`}
-              state={{
-                meetingType,
-                companyId,
-                meetingId: currentMeeting?.id ?? null
-              }}
-            >
-              <CommonButton>Изменить секретаря</CommonButton>
-            </Link>
-          ) : (
-            'Необходимо выбрать вид собрания'
-          )}
-        </div>
-
-        <CommonButton color='secondary' onClick={handleSubmit(submit)}>
+        <CommonButton color='secondary' onClick={handleFormSubmit}>
           Сохранить собрание
         </CommonButton>
       </form>

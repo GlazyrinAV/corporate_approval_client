@@ -33,7 +33,7 @@ type TUpdateMeetingApi = {
 
 export type TFieldType<T> = {
   field: keyof T;
-  value: string | number | Date;
+  value: string | number | Date | null;
 };
 
 const createDefaultForm = (): TNewMeeting => ({

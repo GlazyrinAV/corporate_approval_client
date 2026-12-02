@@ -50,7 +50,7 @@ export const MeetingParticipantsList = ({
 
   const totalPages = meetingParticipantsPageable?.totalPages ?? 0;
 
-  const showPagination = limit === undefined && totalPages > 1;
+  const showPagination = limit === 0 && totalPages > 1;
 
   return (
     <div className={styles.wrapper}>

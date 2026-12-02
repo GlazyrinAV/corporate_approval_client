@@ -4,6 +4,7 @@ import type { AppDispatch } from '../../../app/store';
 import { setFormValue } from '../../../features/meeting/editMeeting/EditMeeting-slice';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { routeBuilders } from '../../../app/routes';
+import { PotentialMeetingParticipantsForCurrentMeetingInfo } from '../../../features/meetingParticipant/getPotentialMeetingParticipants/PotentialMeetingParticipantsForCurrentMeeting';
 
 export const PotentialChairman = () => {
   const dispatch = useDispatch<AppDispatch>();

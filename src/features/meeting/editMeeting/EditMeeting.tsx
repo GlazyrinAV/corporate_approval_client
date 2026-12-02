@@ -2,7 +2,7 @@ import { useNavigate, useParams } from 'react-router';
 import type { TMeeting } from '../types/currentMeeting';
 import styles from './EditMeeting.module.css';
 import { CommonButton } from '../../../shared/ui/common-button/CommonButton';
-import { MeetingEditForm } from '../../../entities/meeting/MeetingEditForm';
+import { MeetingEditForm } from '../../../entities/meeting/meetingEditForm/MeetingEditForm';
 import { routeBuilders } from '../../../app/routes';
 
 type EditMeetingProps = {
@@ -34,7 +34,7 @@ export const EditMeeting = ({ currentMeeting, onSubmit }: EditMeetingProps) => {
         </CommonButton>
       </div>
       <div className={styles.content}>
-        <MeetingEditForm currentMeeting={currentMeeting} onSubmit={onSubmit} />
+        <MeetingEditForm onSubmit={onSubmit} />
       </div>
     </section>
   );

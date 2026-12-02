@@ -4,19 +4,37 @@ import type {
   TMeetingParticipantPageable
 } from '../types/currentMeetingParticipant';
 
+type QueryParam = {
+  queryName: string;
+  queryValue: string;
+};
+
 const buildMeetingParticipantUrl = (
   companyId: number,
   meetingId: number | undefined,
   path: string,
-  page?: number | null
+  page?: number | null,
+  queryParams?: QueryParam[]
 ) => {
   const base =
     meetingId != null
       ? `${BASE_URL}/${companyId}/meeting/${meetingId}${path}`
       : `${BASE_URL}/${companyId}/meeting${path}`;
 
-  const query = page != null ? `?page=${page - 1}` : '';
-  return `${base}${query}`;
+  const searchParams = new URLSearchParams();
+
+  if (page != null) {
+    searchParams.set('page', String(page - 1));
+  }
+
+  if (queryParams) {
+    for (const param of queryParams) {
+      searchParams.set(param.queryName, param.queryValue);
+    }
+  }
+
+  const query = searchParams.toString();
+  return query ? `${base}?${query}` : base;
 };
 
 export const getPotentialMeetingParticipantsForCurrentMeetingApi = (
@@ -39,12 +57,9 @@ export const getPotentialMeetingParticipantsForNewMeetingApi = (
   page?: number
 ) =>
   fetch(
-    buildMeetingParticipantUrl(
-      companyId,
-      undefined,
-      `/potentials?meetingType=${meetingType}`,
-      page
-    )
+    buildMeetingParticipantUrl(companyId, undefined, '/potentials', page, [
+      { queryName: 'meetingType', queryValue: meetingType }
+    ])
   ).then((res) => checkResponse<TMeetingParticipantPageable>(res));
 
 export const getAllMeetingParticipantsApi = (
