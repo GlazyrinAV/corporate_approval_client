@@ -1,27 +1,24 @@
+import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import type { TParticipant } from '../../../features/participant/types/currentParticipant';
+import { participantSchema } from '../../../features/participant/schema/participantSchema';
 import { FormInput } from '../../../shared/ui/input/FormInput';
 import styles from './ParticipantEditForm.module.css';
 import { CommonButton } from '../../../shared/ui/common-button/CommonButton';
 import { RadioSelector } from '../../../shared/ui/radio-selector/RadioSelector';
 import { Switcher } from '../../../shared/ui/switcher/Switcher';
-import {
-  Controller,
-  useForm,
-  type SubmitErrorHandler,
-  type SubmitHandler
-} from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import type { TParticipant } from '../../../features/participant/types/currentParticipant';
-import { participantSchema } from '../../../features/participant/schema/participantSchema';
 import { DatePickerBasic } from '../../../shared/ui/date-picker/DatePickerBasic';
 import { PARTICIPANT_TYPE } from '../../../shared/utils/participantTypes';
 import type { z } from 'zod';
+import type { TNewParticipant } from '../../../features/participant/types/newParticipant';
+import { toNativeDate } from '../../../shared/utils/dateFormatter';
 
 type ParticipantFormValues = z.infer<typeof participantSchema>;
 
 type ParticipantEditFormProps = {
   currentParticipant?: TParticipant;
   companyId: number;
-  onSubmit: (participant: TParticipant) => void;
+  onSubmit: (participant: TParticipant | TNewParticipant) => void;
 };
 
 export const EditParticipantForm = ({
@@ -30,18 +27,25 @@ export const EditParticipantForm = ({
   companyId
 }: ParticipantEditFormProps) => {
   const { handleSubmit, control, register } = useForm<ParticipantFormValues>({
-    resolver: zodResolver(participantSchema)
+    resolver: zodResolver(participantSchema),
+    defaultValues: {
+      name: currentParticipant?.name ?? undefined,
+      dateOfBirth: toNativeDate(currentParticipant?.dateOfBirth),
+      idDocument: currentParticipant?.idDocument ?? undefined,
+      idDocumentData: currentParticipant?.idDocumentData ?? undefined,
+      registrationAddress: currentParticipant?.registrationAddress ?? undefined,
+      nominalShare: currentParticipant?.nominalShare.toString() ?? undefined,
+      share: currentParticipant?.share.toString() ?? undefined,
+      participantType: currentParticipant?.participantType ?? null,
+      isActive: currentParticipant?.isActive ?? true
+    }
   });
 
   const submit: SubmitHandler<ParticipantFormValues> = (data) => {
     onSubmit({
       ...data,
-      id: currentParticipant?.id || null
-    } as TParticipant);
-  };
-
-  const onInvalid: SubmitErrorHandler<ParticipantFormValues> = (errors) => {
-    console.error('Validation errors:', errors);
+      id: currentParticipant?.id ?? undefined
+    });
   };
 
   return (
@@ -49,27 +53,24 @@ export const EditParticipantForm = ({
       <Controller
         name='name'
         control={control}
-        defaultValue={currentParticipant?.name}
         render={({ field, fieldState: { error } }) => (
           <FormInput
             {...field}
             label='ФИО участника'
             placeholder='Введите ФИО участника'
-            error={error != null}
+            error={!!error}
             helpText={error?.message}
           />
         )}
       />
+
       <Controller
         name='dateOfBirth'
         control={control}
-        defaultValue={
-          currentParticipant ? new Date(currentParticipant.dateOfBirth) : null
-        }
         render={({ field, fieldState: { error } }) => (
           <DatePickerBasic
             {...field}
-            value={field.value ? new Date(field.value) : null}
+            value={field.value ?? null}
             label='Дата рождения'
             errorMessage={error?.message}
             errorState={!!error}
@@ -77,96 +78,88 @@ export const EditParticipantForm = ({
           />
         )}
       />
+
       <Controller
         name='idDocument'
         control={control}
-        defaultValue={currentParticipant?.idDocument}
         render={({ field, fieldState: { error } }) => (
           <FormInput
             {...field}
-            value={field.value ? field.value : ''}
             label='Вид документа удостоверяющего личность'
             placeholder='Введите вид документа удостоверяющего личность'
-            error={error != null}
+            error={!!error}
             helpText={error?.message}
           />
         )}
       />
+
       <Controller
         name='idDocumentData'
         control={control}
-        defaultValue={currentParticipant?.idDocumentData}
         render={({ field, fieldState: { error } }) => (
           <FormInput
             {...field}
-            value={field.value ? field.value : ''}
             label='Реквизиты документа удостоверяющего личность'
             placeholder='Введите реквизиты документа удостоверяющего личность'
-            error={error != null}
+            error={!!error}
             helpText={error?.message}
           />
         )}
       />
+
       <Controller
         name='registrationAddress'
         control={control}
-        defaultValue={currentParticipant?.registrationAddress}
         render={({ field, fieldState: { error } }) => (
           <FormInput
             {...field}
-            value={field.value ? field.value : ''}
             label='Адрес регистрации'
             placeholder='Введите адрес регистрации'
-            error={error != null}
+            error={!!error}
             helpText={error?.message}
           />
         )}
       />
+
       <Controller
         name='nominalShare'
         control={control}
-        defaultValue={currentParticipant?.nominalShare.toString()}
         render={({ field, fieldState: { error } }) => (
           <FormInput
             {...field}
             type='number'
-            value={field.value ? String(field.value) : ''}
             label='Номинальная доля'
             placeholder='Введите номинальную долю'
-            error={error != null}
+            error={!!error}
             helpText={error?.message}
           />
         )}
       />
+
       <Controller
         name='share'
         control={control}
-        defaultValue={currentParticipant?.share.toString()}
         render={({ field, fieldState: { error } }) => (
           <FormInput
             {...field}
             type='number'
-            value={field.value ? field.value : ''}
             label='Доля'
-            placeholder='Введите доля'
-            error={error != null}
+            placeholder='Введите долю'
+            error={!!error}
             helpText={error?.message}
           />
         )}
       />
+
       <Controller
         name='participantType'
         control={control}
-        defaultValue={currentParticipant?.participantType}
         render={({ field, fieldState: { error } }) => (
           <RadioSelector
             {...field}
             id='participantType'
             options={[
-              {
-                value: PARTICIPANT_TYPE['OWNER'],
-                label: 'Собственник'
-              },
+              { value: PARTICIPANT_TYPE['OWNER'], label: 'Собственник' },
               {
                 value: PARTICIPANT_TYPE['MEMBER_OF_BOARD'],
                 label: 'Член совета директоров'
@@ -174,15 +167,15 @@ export const EditParticipantForm = ({
             ]}
             row
             label='Вид участника'
-            error={error != null}
+            error={!!error}
             helpText={error?.message}
           />
         )}
       />
+
       <Controller
         name='isActive'
         control={control}
-        defaultValue={currentParticipant ? currentParticipant?.isActive : true}
         render={({ field }) => (
           <Switcher {...field} label='Активный участник' />
         )}
@@ -191,10 +184,10 @@ export const EditParticipantForm = ({
       <input
         type='hidden'
         {...register('companyId')}
-        value={companyId ? companyId.toString() : null}
+        value={String(companyId)}
       />
 
-      <CommonButton color='secondary' onClick={handleSubmit(submit, onInvalid)}>
+      <CommonButton color='secondary' onClick={handleSubmit(submit)}>
         Сохранить участника
       </CommonButton>
     </form>

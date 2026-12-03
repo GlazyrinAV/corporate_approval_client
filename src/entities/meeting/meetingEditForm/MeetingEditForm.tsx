@@ -32,6 +32,7 @@ import {
 } from '../../../features/meetingParticipant/getAllMeetingParticipants/meetingParticipants-slice';
 import { routeBuilders } from '../../../app/routes';
 import type { TNewMeeting } from '../../../features/meeting/types/newMeeting';
+import { toNativeDate } from '../../../shared/utils/dateFormatter';
 
 dayjs.extend(customParseFormat);
 
@@ -44,15 +45,6 @@ const MEETING_TYPE_OPTIONS: { value: string; label: string }[] = [
   { value: MEETING_TYPE['FMS'], label: MEETING_TYPE['FMS'] },
   { value: MEETING_TYPE['BOD'], label: MEETING_TYPE['BOD'] }
 ];
-
-const toNativeDate = (value: unknown): Date | null => {
-  if (value instanceof Date && !isNaN(value.getTime())) return value;
-  if (typeof value === 'string' && value.trim() !== '') {
-    const d = new Date(value);
-    if (!isNaN(d.getTime())) return d;
-  }
-  return null;
-};
 
 const getFieldErrorFromIssues = (
   issues: z.core.$ZodIssue[],

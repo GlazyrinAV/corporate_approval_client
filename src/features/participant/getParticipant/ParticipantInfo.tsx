@@ -41,7 +41,7 @@ export const ParticipantInfo = ({ participant }: ParticipantInfoProps) => {
           },
           {
             fieldLabel: 'Тип участника',
-            fieldValue: PARTICIPANT_TYPE[participant.participantType]
+            fieldValue: participant.participantType
           },
           {
             fieldLabel: 'Активен',

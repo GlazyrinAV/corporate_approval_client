@@ -37,7 +37,7 @@ export const Switcher = ({
       label={label}
       labelPlacement='end'
       sx={{
-        justifyContent: 'flex-end',
+        justifyContent: 'flex-start',
         gap: 1
       }}
     />
