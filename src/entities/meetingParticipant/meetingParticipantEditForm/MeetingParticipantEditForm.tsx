@@ -30,14 +30,20 @@ type MeetingParticipantEditFormProps = {
   meetingType?: string;
 };
 
+const EMPTY_ARRAY: number[] = [];
+
 export const MeetingParticipantEditForm = ({
   meetingType,
-  participantExceptions = []
+  participantExceptions = EMPTY_ARRAY
 }: MeetingParticipantEditFormProps) => {
   const dispatch = useDispatch<AppDispatch>();
   const params = useParams<{ companyId: string; meetingId: string }>();
-  const companyId = Number(params?.companyId);
-  const meetingId = Number(params?.meetingId);
+
+  const rawCompanyId = Number(params?.companyId);
+  const rawMeetingId = Number(params?.meetingId);
+  const companyId = isNaN(rawCompanyId) ? undefined : rawCompanyId;
+  const meetingId = isNaN(rawMeetingId) ? undefined : rawMeetingId;
+
   const isPotentialLoading = useSelector(getIsPotentialLoading);
   const isCurrentLoading = useSelector(getIsLoading);
   const meetingParticipants = useSelector(getMeetingParticipants);
@@ -47,15 +53,16 @@ export const MeetingParticipantEditForm = ({
   const chosenMeetingParticipants = useSelector(getChosenMeetingParticipants);
 
   const [pageCurrent, setPageCurrent] = useState(
-    meetingParticipants ? meetingParticipants.number + 1 : 1
+    meetingParticipants?.number != null ? meetingParticipants.number + 1 : 1
   );
   const [pagePotential, setPagePotential] = useState(
-    potentialMeetingParticipants ? potentialMeetingParticipants.number + 1 : 1
+    potentialMeetingParticipants?.number != null
+      ? potentialMeetingParticipants.number + 1
+      : 1
   );
 
-  // Получаем текущих участников
   useEffect(() => {
-    if (meetingId) {
+    if (meetingId && companyId) {
       dispatch(
         fetchMeetingParticipants({
           companyId,
@@ -66,9 +73,8 @@ export const MeetingParticipantEditForm = ({
     }
   }, [dispatch, companyId, meetingId, pageCurrent]);
 
-  // Получаем потенциальных участников
   useEffect(() => {
-    if (meetingId) {
+    if (meetingId && companyId) {
       dispatch(
         fetchPotentialMeetingParticipantsForCurrentMeeting({
           companyId,
@@ -76,27 +82,31 @@ export const MeetingParticipantEditForm = ({
           page: pagePotential
         })
       );
-    } else {
-      if (meetingType) {
-        dispatch(
-          fetchPotentialMeetingParticipantsForNewMeeting({
-            companyId,
-            meetingType,
-            page: pagePotential
-          })
-        );
-      }
+    } else if (meetingType && companyId) {
+      dispatch(
+        fetchPotentialMeetingParticipantsForNewMeeting({
+          companyId,
+          meetingType,
+          page: pagePotential
+        })
+      );
     }
   }, [dispatch, companyId, meetingId, pagePotential, meetingType]);
 
-  // Добавляем участникам признак выбран или нет для формирования списка с
   const meetingParticipantsValues = useMemo(() => {
     return (
       meetingParticipants?.content
-        ?.filter((item) => !participantExceptions.includes(item.participant.id))
+        ?.filter(
+          (item) =>
+            !participantExceptions.includes(
+              typeof item.participant.id === 'number'
+                ? item.participant.id
+                : Number(item.participant.id)
+            )
+        )
         .map((item) => ({
           ...item,
-          meetingId: meetingId ? meetingId : null,
+          meetingId: meetingId ?? null,
           checked: true
         })) ?? []
     );
@@ -105,7 +115,14 @@ export const MeetingParticipantEditForm = ({
   const potentialMeetingParticipantsValues = useMemo(() => {
     return (
       potentialMeetingParticipants?.content
-        ?.filter((item) => !participantExceptions.includes(item.participant.id))
+        ?.filter(
+          (item) =>
+            !participantExceptions.includes(
+              typeof item.participant.id === 'number'
+                ? item.participant.id
+                : Number(item.participant.id)
+            )
+        )
         .map((item) => ({
           ...item,
           checked: false
@@ -113,7 +130,6 @@ export const MeetingParticipantEditForm = ({
     );
   }, [potentialMeetingParticipants, participantExceptions]);
 
-  // Настройка пагинации
   const handlePageChangeCurrent = useCallback((value: number) => {
     setPageCurrent(value);
   }, []);
@@ -122,48 +138,49 @@ export const MeetingParticipantEditForm = ({
     setPagePotential(value);
   }, []);
 
-  // Действие при выборе или отмены выбора
-  const handleChangeChosen = (value: TMeetingParticipant) => {
-    // Проверяем есть ли уже такой элемент в списке выбранных (-1 - не найден)
-    const participantIndex = chosenMeetingParticipants.findIndex(
-      (item) => item.participant.id === value.participant.id
-    );
-
-    // Если найден - удаляем из списка
-    if (participantIndex >= 0) {
-      dispatch(
-        removeFromChosenList(
-          chosenMeetingParticipants[participantIndex].participant.id
-        )
+  const handleChangeChosen = useCallback(
+    (value: TMeetingParticipant) => {
+      const participantIndex = chosenMeetingParticipants.findIndex(
+        (item) => item.participant.id === value.participant.id
       );
-    } else {
-      // Иначем добавлем с корректировкой поля тип участника
-      dispatch(
-        addToChosenList({
-          ...value,
-          meetingId: meetingId ? meetingId : null,
-          participant: {
-            ...value.participant
-          }
-        })
+
+      if (participantIndex >= 0) {
+        dispatch(
+          removeFromChosenList(
+            chosenMeetingParticipants[participantIndex].participant.id
+          )
+        );
+      } else {
+        dispatch(
+          addToChosenList({
+            ...value,
+            meetingId: meetingId ?? null,
+            participant: {
+              ...value.participant
+            }
+          })
+        );
+      }
+    },
+    [chosenMeetingParticipants, dispatch, meetingId]
+  );
+
+  const handleChangePresent = useCallback(
+    (value: TMeetingParticipant) => {
+      const participantIndex = chosenMeetingParticipants.findIndex(
+        (item) => item.participant.id === value.participant.id
       );
-    }
-  };
 
-  //Обработка изменения признака пристутствия участника на собрании
-  const handleChangePresent = (value: TMeetingParticipant) => {
-    // Проверяем есть ли уже такой элемент в списке выбранных (-1 - не найден)
-    const participantIndex = chosenMeetingParticipants.findIndex(
-      (item) => item.participant.id === value.participant.id
-    );
-    value.meetingId = meetingId ? meetingId : null;
+      const patched = { ...value, meetingId: meetingId ?? null };
 
-    if (participantIndex >= 0) {
-      dispatch(updateParticipantInChosenList(value));
-    } else {
-      dispatch(updateParticipantInPotentialList(value));
-    }
-  };
+      if (participantIndex >= 0) {
+        dispatch(updateParticipantInChosenList(patched));
+      } else {
+        dispatch(updateParticipantInPotentialList(patched));
+      }
+    },
+    [chosenMeetingParticipants, dispatch, meetingId]
+  );
 
   return (
     <section className={styles.wraper}>
@@ -179,7 +196,7 @@ export const MeetingParticipantEditForm = ({
                 onChangeChosen={handleChangeChosen}
                 onChangePresent={handleChangePresent}
               />
-              {meetingParticipants && meetingParticipants.totalPages > 1 && (
+              {meetingParticipants.totalPages > 1 && (
                 <Pageable
                   count={meetingParticipants.totalPages}
                   page={pageCurrent}
@@ -202,7 +219,7 @@ export const MeetingParticipantEditForm = ({
               onChangeChosen={handleChangeChosen}
               onChangePresent={handleChangePresent}
             />
-            {potentialMeetingParticipants &&
+            {potentialMeetingParticipants?.totalPages != null &&
               potentialMeetingParticipants.totalPages > 1 && (
                 <Pageable
                   count={potentialMeetingParticipants.totalPages}
