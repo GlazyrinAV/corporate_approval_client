@@ -1,9 +1,8 @@
-import { useCallback, useMemo } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useCallback, useMemo, useState } from 'react';
 import { meetingSchema } from '../../../features/meeting/schema/meetingSchema';
+import type { z } from 'zod';
 import type { TMeeting } from '../../../features/meeting/types/currentMeeting';
 import type { TMeetingParticipant } from '../../../features/meetingParticipant/types/currentMeetingParticipant';
-import { Controller, useForm } from 'react-hook-form';
 import styles from './MeetingEditForm.module.css';
 import { CommonButton } from '../../../shared/ui/common-button/CommonButton';
 import { MEETING_TYPE } from '../../../shared/utils/meetingTypes';
@@ -32,11 +31,12 @@ import {
   getMeetingParticipants
 } from '../../../features/meetingParticipant/getAllMeetingParticipants/meetingParticipants-slice';
 import { routeBuilders } from '../../../app/routes';
+import type { TNewMeeting } from '../../../features/meeting/types/newMeeting';
 
 dayjs.extend(customParseFormat);
 
 type MeetingEditFormProps = {
-  onSubmit: (meeting: TMeeting) => void;
+  onSubmit: (meeting: TMeeting | TNewMeeting) => void;
 };
 
 const MEETING_TYPE_OPTIONS: { value: string; label: string }[] = [
@@ -44,6 +44,22 @@ const MEETING_TYPE_OPTIONS: { value: string; label: string }[] = [
   { value: MEETING_TYPE['FMS'], label: MEETING_TYPE['FMS'] },
   { value: MEETING_TYPE['BOD'], label: MEETING_TYPE['BOD'] }
 ];
+
+const toNativeDate = (value: unknown): Date | null => {
+  if (value instanceof Date && !isNaN(value.getTime())) return value;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const d = new Date(value);
+    if (!isNaN(d.getTime())) return d;
+  }
+  return null;
+};
+
+const getFieldErrorFromIssues = (
+  issues: z.core.$ZodIssue[],
+  field: string
+): string | undefined => {
+  return issues.find((i) => i.path[0] === field)?.message;
+};
 
 const findParticipant = (
   id: string | undefined,
@@ -81,9 +97,14 @@ export const MeetingEditForm = ({ onSubmit }: MeetingEditFormProps) => {
   const params = useParams<{ companyId: string; meetingId: string }>();
   const companyId = Number(params.companyId);
   const meetingId = Number(params.meetingId);
+  const validCompanyId = isNaN(companyId) ? undefined : companyId;
+  const validMeetingId = isNaN(meetingId) ? undefined : meetingId;
   const potentialParticipants = useSelector(getPotentionalMeetingParticpants);
   const currentParticipants = useSelector(getMeetingParticipants);
   const meetingParticipants = useSelector(getChosenMeetingParticipants);
+  const [validationErrors, setValidationErrors] = useState<
+    Record<string, string | undefined>
+  >({});
 
   const secretary = useMemo(
     () =>
@@ -98,82 +119,74 @@ export const MeetingEditForm = ({ onSubmit }: MeetingEditFormProps) => {
   );
 
   useEffect(() => {
-    if (meetingId) {
+    if (validMeetingId) {
       dispatch(
         fetchMeetingParticipants({
-          companyId,
-          meetingId,
+          companyId: validCompanyId!,
+          meetingId: validMeetingId,
           page: null
         })
       );
     }
     if (meetingType) {
-      dispatch(setFormValue({ field: 'companyId', value: companyId }));
+      dispatch(setFormValue({ field: 'companyId', value: validCompanyId! }));
       dispatch(
         fetchPotentialMeetingParticipantsForNewMeeting({
-          companyId,
+          companyId: validCompanyId!,
           meetingType
         })
       );
     }
-  }, [dispatch, meetingType, companyId, meetingId]);
-
-  const { control } = useForm({
-    resolver: zodResolver(meetingSchema),
-    mode: 'onSubmit',
-    values: {
-      ...form,
-      companyId: String(companyId),
-      dateOfMeeting: dateOfMeeting ? dayjs(dateOfMeeting).toDate() : null,
-      dateOfProtocol: dateOfProtocol ? dayjs(dateOfProtocol).toDate() : null,
-      startOfRegistration: startOfRegistration
-        ? dayjs(startOfRegistration).toDate()
-        : null,
-      endOfRegistration: endOfRegistration
-        ? dayjs(endOfRegistration).toDate()
-        : null,
-      startOfMeeting: startOfMeeting ? dayjs(startOfMeeting).toDate() : null,
-      endOfMeeting: endOfMeeting ? dayjs(endOfMeeting).toDate() : null,
-      secretaryId: secretaryId ?? undefined,
-      chairmanId: chairmanId ?? undefined,
-      meetingParticipants: meetingParticipants.map((p) => ({
-        participantId: p.participant.id,
-        isPresent: p.isPresent
-      }))
-    }
-  });
+  }, [dispatch, meetingType, validCompanyId, validMeetingId]);
 
   const handleFormSubmit = () => {
-    const meetingParticipantsData = meetingParticipants.map((p) => ({
-      participantId: p.participant.id,
-      isPresent: p.isPresent
-    }));
-
-    const formData: Record<string, unknown> = {
-      ...form,
-      id: meetingId ?? null,
-      companyId: String(companyId),
-      dateOfMeeting: dateOfMeeting ? dayjs(dateOfMeeting).toDate() : null,
-      dateOfProtocol: dateOfProtocol ? dayjs(dateOfProtocol).toDate() : null,
-      startOfRegistration: startOfRegistration
-        ? dayjs(startOfRegistration).toDate()
-        : null,
-      endOfRegistration: endOfRegistration
-        ? dayjs(endOfRegistration).toDate()
-        : null,
-      startOfMeeting: startOfMeeting ? dayjs(startOfMeeting).toDate() : null,
-      endOfMeeting: endOfMeeting ? dayjs(endOfMeeting).toDate() : null,
+    const formData: z.input<typeof meetingSchema> = {
+      meetingType,
+      town,
+      address,
       secretaryId: secretaryId?.toString() ?? undefined,
       chairmanId: chairmanId?.toString() ?? undefined,
-      meetingParticipants: meetingParticipantsData
+      companyId: validCompanyId != null ? String(validCompanyId) : undefined,
+      dateOfMeeting: toNativeDate(dateOfMeeting) ?? null,
+      dateOfProtocol: toNativeDate(dateOfProtocol) ?? null,
+      startOfRegistration: toNativeDate(startOfRegistration) ?? null,
+      endOfRegistration: toNativeDate(endOfRegistration) ?? null,
+      startOfMeeting: toNativeDate(startOfMeeting) ?? null,
+      endOfMeeting: toNativeDate(endOfMeeting) ?? null,
+      id: validMeetingId,
+      meetingParticipants: meetingParticipants.map((p) => {
+        const pid = Number(p.participant.id);
+        return {
+          participantId: isNaN(pid) ? undefined : pid,
+          isPresent: p.isPresent
+        } as const;
+      })
     };
 
     const result = meetingSchema.safeParse(formData);
     if (!result.success) {
+      const issues = result.error.issues;
+      setValidationErrors({
+        meetingType: getFieldErrorFromIssues(issues, 'meetingType'),
+        town: getFieldErrorFromIssues(issues, 'town'),
+        address: getFieldErrorFromIssues(issues, 'address'),
+        dateOfMeeting: getFieldErrorFromIssues(issues, 'dateOfMeeting'),
+        dateOfProtocol: getFieldErrorFromIssues(issues, 'dateOfProtocol'),
+        startOfRegistration: getFieldErrorFromIssues(
+          issues,
+          'startOfRegistration'
+        ),
+        endOfRegistration: getFieldErrorFromIssues(issues, 'endOfRegistration'),
+        startOfMeeting: getFieldErrorFromIssues(issues, 'startOfMeeting'),
+        endOfMeeting: getFieldErrorFromIssues(issues, 'endOfMeeting'),
+        secretaryId: getFieldErrorFromIssues(issues, 'secretaryId'),
+        chairmanId: getFieldErrorFromIssues(issues, 'chairmanId')
+      });
       return;
     }
 
-    onSubmit({ ...result.data } as TMeeting);
+    setValidationErrors({});
+    onSubmit(result.data);
   };
 
   const handleDataChange =
@@ -216,153 +229,90 @@ export const MeetingEditForm = ({ onSubmit }: MeetingEditFormProps) => {
     return exceptions;
   }, [chairmanId, secretaryId]);
 
-  const isEditingExisting = Boolean(meetingId);
+  const isEditingExisting = Boolean(validMeetingId);
 
   return (
     <div className={styles.wrapper}>
       <form className={styles.edit_form}>
-        <Controller
-          name='meetingType'
-          control={control}
-          defaultValue={meetingType}
-          render={({ field, fieldState: { error } }) => (
-            <RadioSelector
-              {...field}
-              id='meetingType'
-              options={MEETING_TYPE_OPTIONS}
-              row
-              label='Вид собрания'
-              error={!!error}
-              helpText={error?.message}
-              onChange={(e) =>
-                dispatch(
-                  setFormValue({ field: 'meetingType', value: e.target.value })
-                )
-              }
-            />
-          )}
+        <RadioSelector
+          value={meetingType}
+          id='meetingType'
+          options={MEETING_TYPE_OPTIONS}
+          row
+          label='Вид собрания'
+          error={!!validationErrors.meetingType}
+          helpText={validationErrors.meetingType}
+          onChange={(e) =>
+            dispatch(
+              setFormValue({ field: 'meetingType', value: e.target.value })
+            )
+          }
         />
 
-        <Controller
-          name='dateOfMeeting'
-          control={control}
-          render={({ field, fieldState: { error } }) => (
-            <DatePickerBasic
-              {...field}
-              value={dateOfMeeting}
-              label='Дата собрания'
-              errorMessage={error?.message}
-              errorState={!!error}
-              onChange={handleDateChange('dateOfMeeting')}
-            />
-          )}
+        <DatePickerBasic
+          value={toNativeDate(dateOfMeeting) ?? null}
+          label='Дата собрания'
+          errorMessage={validationErrors.dateOfMeeting}
+          errorState={!!validationErrors.dateOfMeeting}
+          onChange={handleDateChange('dateOfMeeting')}
         />
 
-        <Controller
-          name='dateOfProtocol'
-          control={control}
-          render={({ field, fieldState: { error } }) => (
-            <DatePickerBasic
-              {...field}
-              value={dateOfProtocol}
-              label='Дата составления протокола'
-              errorMessage={error?.message}
-              errorState={!!error}
-              onChange={handleDateChange('dateOfProtocol')}
-            />
-          )}
+        <DatePickerBasic
+          value={toNativeDate(dateOfProtocol) ?? null}
+          label='Дата составления протокола'
+          errorMessage={validationErrors.dateOfProtocol}
+          errorState={!!validationErrors.dateOfProtocol}
+          onChange={handleDateChange('dateOfProtocol')}
         />
 
-        <Controller
-          name='startOfRegistration'
-          control={control}
-          render={({ field, fieldState: { error } }) => (
-            <TimePickerBasic
-              {...field}
-              value={startOfRegistration}
-              label='Время начала регистрации участников собрания'
-              errorMessage={error?.message}
-              errorState={!!error}
-              onChange={handleTimeChange('startOfRegistration')}
-            />
-          )}
+        <TimePickerBasic
+          value={toNativeDate(startOfRegistration) ?? null}
+          label='Время начала регистрации участников собрания'
+          errorMessage={validationErrors.startOfRegistration}
+          errorState={!!validationErrors.startOfRegistration}
+          onChange={handleTimeChange('startOfRegistration')}
         />
 
-        <Controller
-          name='endOfRegistration'
-          control={control}
-          render={({ field, fieldState: { error } }) => (
-            <TimePickerBasic
-              {...field}
-              value={endOfRegistration}
-              label='Время окончания регистрации участников собрания'
-              errorMessage={error?.message}
-              errorState={!!error}
-              onChange={handleTimeChange('endOfRegistration')}
-            />
-          )}
+        <TimePickerBasic
+          value={toNativeDate(endOfRegistration) ?? null}
+          label='Время окончания регистрации участников собрания'
+          errorMessage={validationErrors.endOfRegistration}
+          errorState={!!validationErrors.endOfRegistration}
+          onChange={handleTimeChange('endOfRegistration')}
         />
 
-        <Controller
-          name='startOfMeeting'
-          control={control}
-          render={({ field, fieldState: { error } }) => (
-            <TimePickerBasic
-              {...field}
-              value={startOfMeeting}
-              label='Время начала собрания'
-              errorMessage={error?.message}
-              errorState={!!error}
-              onChange={handleTimeChange('startOfMeeting')}
-            />
-          )}
+        <TimePickerBasic
+          value={toNativeDate(startOfMeeting) ?? null}
+          label='Время начала собрания'
+          errorMessage={validationErrors.startOfMeeting}
+          errorState={!!validationErrors.startOfMeeting}
+          onChange={handleTimeChange('startOfMeeting')}
         />
 
-        <Controller
-          name='endOfMeeting'
-          control={control}
-          render={({ field, fieldState: { error } }) => (
-            <TimePickerBasic
-              {...field}
-              value={endOfMeeting}
-              label='Время завершения собрания'
-              errorMessage={error?.message}
-              errorState={!!error}
-              onChange={handleTimeChange('endOfMeeting')}
-            />
-          )}
+        <TimePickerBasic
+          value={toNativeDate(endOfMeeting) ?? null}
+          label='Время завершения собрания'
+          errorMessage={validationErrors.endOfMeeting}
+          errorState={!!validationErrors.endOfMeeting}
+          onChange={handleTimeChange('endOfMeeting')}
         />
 
-        <Controller
-          name='town'
-          control={control}
-          render={({ field, fieldState: { error } }) => (
-            <FormInput
-              {...field}
-              value={town ?? ''}
-              label='Город проведения собрания'
-              placeholder='Введите название города'
-              error={!!error}
-              helpText={error?.message}
-              onChange={handleDataChange('town')}
-            />
-          )}
+        <FormInput
+          value={town ?? ''}
+          label='Город проведения собрания'
+          placeholder='Введите название города'
+          error={!!validationErrors.town}
+          helperText={validationErrors.town}
+          onChange={handleDataChange('town')}
         />
 
-        <Controller
-          name='address'
-          control={control}
-          render={({ field, fieldState: { error } }) => (
-            <FormInput
-              {...field}
-              value={address ?? ''}
-              label='Адрес проведения собрания'
-              placeholder='Введите адрес проведения собрания'
-              error={!!error}
-              helpText={error?.message}
-              onChange={handleDataChange('address')}
-            />
-          )}
+        <FormInput
+          value={address ?? ''}
+          label='Адрес проведения собрания'
+          placeholder='Введите адрес проведения собрания'
+          error={!!validationErrors.address}
+          helperText={validationErrors.address}
+          onChange={handleDataChange('address')}
         />
 
         <div className={styles.participants_info}>
@@ -376,7 +326,9 @@ export const MeetingEditForm = ({ onSubmit }: MeetingEditFormProps) => {
             {meetingType ? (
               <Link
                 className={styles.action}
-                to={routeBuilders.changeChairman({ companyId })}
+                to={routeBuilders.changeChairman({
+                  companyId: validCompanyId!
+                })}
                 state={{
                   meetingType,
                   companyId,
@@ -402,7 +354,9 @@ export const MeetingEditForm = ({ onSubmit }: MeetingEditFormProps) => {
             {meetingType ? (
               <Link
                 className={styles.action}
-                to={routeBuilders.changeSecretary({ companyId })}
+                to={routeBuilders.changeSecretary({
+                  companyId: validCompanyId!
+                })}
                 state={{
                   meetingType,
                   companyId,

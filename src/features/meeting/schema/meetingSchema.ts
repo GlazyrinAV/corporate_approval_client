@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { MEETING_TYPE } from '../../../shared/utils/meetingTypes';
 
 export const meetingSchema = z.object({
-  id: z.number().nullable(),
+  id: z.number().optional(),
   dateOfMeeting: z.date('Необходимо указать дату собрания'),
   dateOfProtocol: z.date('Необходимо указать дату составления протокола'),
   startOfRegistration: z.date(
