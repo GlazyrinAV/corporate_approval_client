@@ -18,13 +18,18 @@ export const EditParticipant = ({
   const companyId = Number(params?.companyId);
   const navigate = useNavigate();
 
+  if (Number.isNaN(companyId)) {
+    return <p>Некорректные параметры URL</p>;
+  }
+
   return (
     <section className={styles.container}>
       <div className={styles.actions}>
         <CommonButton
           onClick={() => navigate(routeBuilders.participants({ companyId }))}
+          aria-label='Назад к списку участников'
         >
-          Back
+          Назад
         </CommonButton>
       </div>
       <div className={styles.content}>
