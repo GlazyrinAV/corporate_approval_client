@@ -24,7 +24,7 @@ export const ParticipantList = () => {
         <CommonButton
           onClick={() => navigate(routeBuilders.currentCompany({ companyId }))}
         >
-          Back
+          Назад
         </CommonButton>
         <CommonButton
           color='secondary'

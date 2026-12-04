@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { useSelector, type AppDispatch } from '../../../app/store';
 import { Preloader } from '../../../shared/ui/preloader/Preloader';
@@ -56,36 +56,38 @@ export const MeetingParticipantsInfo = ({
     dispatch(fetchMeetingParticipants({ companyId, meetingId, page }));
   }, [companyId, meetingId, page, dispatch]);
 
-  const content = meetingParticipantsPageable?.content;
-  const tableData: RowData[] = content
-    ? content
-        .map((item) => ({
-          id: item.participant.id,
-          rowData: [
-            {
-              cellLabel: 'Роль участника',
-              cellValue: getRole(item.id, meeting)
-            },
-            {
-              cellLabel: 'Имя участника',
-              cellValue: item.participant.name
-            },
-            {
-              cellLabel: 'Доля участника',
-              cellValue: item.participant.share
-            }
-          ]
-        }))
-        .toSorted((a, b) => {
-          const nameA = a.rowData.find(
-            (r) => r.cellLabel === 'Роль участника'
-          )!.cellValue;
-          const nameB = b.rowData.find(
-            (r) => r.cellLabel === 'Роль участника'
-          )!.cellValue;
-          return String(nameA).localeCompare(String(nameB), 'ru');
-        })
-    : [];
+  const tableData = useMemo<RowData[]>(() => {
+    const content = meetingParticipantsPageable?.content;
+    if (!content || content.length === 0) return [];
+
+    return content
+      .map((item) => ({
+        id: item.participant.id,
+        rowData: [
+          {
+            cellLabel: 'Роль участника',
+            cellValue: getRole(item.id, meeting)
+          },
+          {
+            cellLabel: 'Имя участника',
+            cellValue: item.participant.name
+          },
+          {
+            cellLabel: 'Доля участника',
+            cellValue: item.participant.share
+          }
+        ]
+      }))
+      .toSorted((a, b) => {
+        const nameA = a.rowData.find(
+          (r) => r.cellLabel === 'Роль участника'
+        )!.cellValue;
+        const nameB = b.rowData.find(
+          (r) => r.cellLabel === 'Роль участника'
+        )!.cellValue;
+        return String(nameA).localeCompare(String(nameB), 'ru');
+      });
+  }, [meetingParticipantsPageable, meeting]);
 
   const shouldShowPageable =
     limit === undefined &&
@@ -101,7 +103,9 @@ export const MeetingParticipantsInfo = ({
           <BasicTable
             handleClick={onClick}
             disableView={!!limit}
-            sneakPeek={limit ?? 0}
+            sneakPeek={
+              limit > meetingParticipantsPageable!.totalPages ? 0 : limit
+            }
             tableData={tableData}
           />
           {shouldShowPageable && (

@@ -23,7 +23,7 @@ export const CurrentCompany = () => {
     <div className={styles.wraper}>
       <div className={styles.navigation}>
         <CommonButton onClick={() => navigate(routeBuilders.main())}>
-          Back
+          Назад
         </CommonButton>
       </div>
       <section className={styles.company_info}>

@@ -7,7 +7,7 @@ import {
   getIsLoading,
   getParticipants
 } from './participants-slice';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useCallback, useState } from 'react';
 import { Preloader } from '../../../shared/ui/preloader/Preloader';
 import { Pageable } from '../../../shared/ui/pageable/Pageable';
 import styles from './ParticipantInfo.module.css';
@@ -46,18 +46,18 @@ export const PartcipantsInfo = ({
     }
   }, [dispatch, companyId, searchQuery, page]);
 
-  const handlePageChange = (value: number) => {
+  const handlePageChange = useCallback((value: number) => {
     setPage(value);
-  };
+  }, []);
 
-  const handleSearch = (query: string) => {
+  const handleSearch = useCallback((query: string) => {
     setSearchQuery(query);
-  };
+  }, []);
 
-  const handleSearchClear = () => {
+  const handleSearchClear = useCallback(() => {
     setSearchQuery('');
     setPage(PAGE_OFFSET);
-  };
+  }, []);
 
   const tableData = useMemo((): RowData[] => {
     const content = participantsPageable?.content;

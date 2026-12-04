@@ -2,6 +2,11 @@ import type { SwitchProps } from '@mui/material/Switch';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
 
+const SWITCHER_SX = {
+  justifyContent: 'flex-start',
+  gap: 1
+} as const;
+
 export type SwitcherProps = {
   id?: string;
   label?: string;
@@ -36,10 +41,7 @@ export const Switcher = ({
       }
       label={label}
       labelPlacement='end'
-      sx={{
-        justifyContent: 'flex-start',
-        gap: 1
-      }}
+      sx={SWITCHER_SX}
     />
   );
 };

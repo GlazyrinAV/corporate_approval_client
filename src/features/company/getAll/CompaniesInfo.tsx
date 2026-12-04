@@ -39,11 +39,19 @@ export const CompaniesInfo = () => {
     load(searchQuery, page);
   }, [load, searchQuery, page]);
 
-  const handlePageChange = (value: number) => {
-    setPage(value);
-  };
+  const handlePageChange = useCallback(
+    (value: number) => {
+      setPage(value);
+    },
+    []
+  );
 
-  const handleSearch = (query: string) => setSearchQuery(query);
+  const handleSearch = useCallback(
+    (query: string) => {
+      setSearchQuery(query);
+    },
+    []
+  );
 
   return (
     <div className={styles.wrapper}>

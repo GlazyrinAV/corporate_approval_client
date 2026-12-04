@@ -14,6 +14,29 @@ type TCommonCardProps = {
   sx?: SxProps<Theme>;
 };
 
+const CARD_SX: SxProps<Theme> = {
+  minWidth: 300,
+  height: '100%',
+  padding: '20px',
+  display: 'flex',
+  flexDirection: 'column'
+};
+
+const CONTENT_SX = {
+  margin: 0,
+  padding: 0,
+  display: 'grid',
+  gridTemplateColumns: 'max-content 1fr',
+  rowGap: '10px',
+  columnGap: '10px',
+  alignItems: 'baseline'
+} as const;
+
+const TITLE_SX = {
+  color: 'text.secondary',
+  fontSize: 16
+} as const;
+
 export const CommonCard = ({
   title,
   content,
@@ -23,34 +46,20 @@ export const CommonCard = ({
 }: TCommonCardProps) => {
   return (
     <Card
-      sx={[
-        {
-          minWidth: 300,
-          height: '100%',
-          padding: '20px',
-          display: 'flex',
-          flexDirection: 'column'
-        },
-        ...(Array.isArray(sx) ? sx : [sx])
-      ]}
+      sx={[CARD_SX, ...(Array.isArray(sx) ? sx : [sx])]}
     >
       <CardContent
-        sx={{
-          margin: 0,
-          padding: 0,
-          display: 'grid',
-          gridTemplateColumns: horizontal ? 'max-content 1fr' : '1fr',
-          rowGap: '10px',
-          columnGap: horizontal ? '10px' : 0,
-          alignItems: 'baseline'
-        }}
+        sx={
+          horizontal
+            ? { ...CONTENT_SX, gridTemplateColumns: 'max-content 1fr', columnGap: '10px' }
+            : { ...CONTENT_SX, gridTemplateColumns: '1fr', columnGap: 0 }
+        }
       >
         <Typography
           variant='h3'
           gutterBottom
           sx={{
-            color: 'text.secondary',
-            fontSize: 16,
+            ...TITLE_SX,
             gridColumn: horizontal ? '1 / -1' : undefined
           }}
         >

@@ -22,7 +22,11 @@ type MeetingsInfoProps = {
 
 const NO_MEETINGS = 'Данные о встречах не найдены';
 
-export const MeetingsInfo = ({ companyId, limit, onClick }: MeetingsInfoProps) => {
+export const MeetingsInfo = ({
+  companyId,
+  limit,
+  onClick
+}: MeetingsInfoProps) => {
   const dispatch = useDispatch<AppDispatch>();
   const formattedMeetings = useSelector(getFormattedMeetings);
   const meetings = useSelector(getMeetings);
@@ -63,7 +67,7 @@ export const MeetingsInfo = ({ companyId, limit, onClick }: MeetingsInfoProps) =
           <BasicTable
             handleClick={onClick}
             disableView={!!limit}
-            sneakPeek={limit ?? 0}
+            sneakPeek={limit > totalPages ? 0 : limit}
             tableData={tableData}
           />
           {shouldShowPageable && (

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { CommonCard } from '../../../shared/ui/common-card/CommonCard';
 import type { TParticipant } from '../types/currentParticipant';
 
@@ -43,16 +44,20 @@ const FIELDS: Array<{ label: string; getValue: (p: TParticipant) => string }> =
   ];
 
 export const ParticipantInfo = ({ participant }: ParticipantInfoProps) => {
+  const data = useMemo(
+    () =>
+      FIELDS.map((f) => ({
+        fieldLabel: f.label,
+        fieldValue: f.getValue(participant)
+      })),
+    [participant]
+  );
+
   return (
     <CommonCard
       title='Информация об участнике'
       horizontal
-      content={{
-        data: FIELDS.map((f) => ({
-          fieldLabel: f.label,
-          fieldValue: f.getValue(participant)
-        }))
-      }}
+      content={{ data }}
     />
   );
 };

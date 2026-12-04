@@ -42,7 +42,7 @@ export const CurrentParticipant = () => {
         <CommonButton
           onClick={() => navigate(routeBuilders.participants({ companyId }))}
         >
-          Back
+          Назад
         </CommonButton>
       </div>
       <div className={styles.actions}>

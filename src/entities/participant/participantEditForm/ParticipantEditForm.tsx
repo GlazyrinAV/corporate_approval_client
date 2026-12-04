@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { TParticipant } from '../../../features/participant/types/currentParticipant';
@@ -40,6 +41,17 @@ export const EditParticipantForm = ({
       isActive: currentParticipant?.isActive ?? true
     }
   });
+
+  const participantTypeOptions = useMemo(
+    () => [
+      { value: PARTICIPANT_TYPE['OWNER'], label: 'Собственник' },
+      {
+        value: PARTICIPANT_TYPE['MEMBER_OF_BOARD'],
+        label: 'Член совета директоров'
+      }
+    ],
+    []
+  );
 
   const submit: SubmitHandler<ParticipantFormValues> = (data) => {
     onSubmit({
@@ -158,13 +170,7 @@ export const EditParticipantForm = ({
           <RadioSelector
             {...field}
             id='participantType'
-            options={[
-              { value: PARTICIPANT_TYPE['OWNER'], label: 'Собственник' },
-              {
-                value: PARTICIPANT_TYPE['MEMBER_OF_BOARD'],
-                label: 'Член совета директоров'
-              }
-            ]}
+            options={participantTypeOptions}
             row
             label='Вид участника'
             error={!!error}

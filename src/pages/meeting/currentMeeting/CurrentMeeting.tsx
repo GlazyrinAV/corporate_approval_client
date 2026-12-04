@@ -50,7 +50,7 @@ export const CurrentMeeting = () => {
         <CommonButton
           onClick={() => navigate(routeBuilders.meetings({ companyId }))}
         >
-          Back
+          Назад
         </CommonButton>
       </div>
       <div className={styles.actions}>

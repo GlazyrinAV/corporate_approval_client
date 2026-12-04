@@ -28,7 +28,7 @@ export const MeetingsList = () => {
         <CommonButton
           onClick={() => navigate(routeBuilders.currentCompany({ companyId }))}
         >
-          Back
+          Назад
         </CommonButton>
         <CommonButton color='secondary' onClick={handleAddMeeting}>
           Add Meeting

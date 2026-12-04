@@ -13,6 +13,19 @@ type CompaniesListProps = {
   companies: TCompany[] | null;
 };
 
+const getCompanyData = (
+  company: TCompany
+): Array<{ fieldLabel: string; fieldValue: string }> => [
+  { fieldLabel: 'Наименование', fieldValue: company.title },
+  {
+    fieldLabel: 'Вид компании',
+    fieldValue:
+      COMPANY_TYPE[company.companyType as CompanyTypeKey] ?? company.companyType
+  },
+  { fieldLabel: 'ИНН', fieldValue: company.inn },
+  { fieldLabel: 'ОГРН', fieldValue: company.registrationNumber }
+];
+
 export const CompaniesList = ({ companies }: CompaniesListProps) => {
   if (!companies || companies.length === 0) {
     return <div className={styles.companies_list}>Компании не найдены</div>;
@@ -27,19 +40,7 @@ export const CompaniesList = ({ companies }: CompaniesListProps) => {
         >
           <CommonCard
             title='Информация о компании'
-            content={{
-              data: [
-                { fieldLabel: 'Наименование', fieldValue: company.title },
-                {
-                  fieldLabel: 'Вид компании',
-                  fieldValue:
-                    COMPANY_TYPE[company.companyType as CompanyTypeKey] ??
-                    company.companyType
-                },
-                { fieldLabel: 'ИНН', fieldValue: company.inn },
-                { fieldLabel: 'ОГРН', fieldValue: company.registrationNumber }
-              ]
-            }}
+            content={{ data: getCompanyData(company) }}
           >
             <CommonButton className={styles.button}>Подробнее</CommonButton>
           </CommonCard>
