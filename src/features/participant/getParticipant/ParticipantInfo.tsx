@@ -5,48 +5,53 @@ type ParticipantInfoProps = {
   participant: TParticipant;
 };
 
+const FIELDS: Array<{ label: string; getValue: (p: TParticipant) => string }> =
+  [
+    { label: 'ФИО', getValue: (p) => p.name ?? '-' },
+    {
+      label: 'Дата рождения',
+      getValue: (p) => p.dateOfBirth.toString() ?? '-'
+    },
+    {
+      label: 'Документ удостоверяющий личность',
+      getValue: (p) => p.idDocument ?? '-'
+    },
+    {
+      label: 'Данные документа',
+      getValue: (p) => p.idDocumentData ?? '-'
+    },
+    {
+      label: 'Адрес регистрации',
+      getValue: (p) => p.registrationAddress ?? '-'
+    },
+    {
+      label: 'Номинальная доля в уставном капитале',
+      getValue: (p) => p.nominalShare ?? '-'
+    },
+    {
+      label: 'Фактическая доля',
+      getValue: (p) => p.share ?? '-'
+    },
+    {
+      label: 'Тип участника',
+      getValue: (p) => p.participantType ?? '-'
+    },
+    {
+      label: 'Активен',
+      getValue: (p) => (p.isActive ? 'Да' : 'Нет')
+    }
+  ];
+
 export const ParticipantInfo = ({ participant }: ParticipantInfoProps) => {
   return (
     <CommonCard
-      key={participant.id}
       title='Информация об участнике'
       horizontal
       content={{
-        data: [
-          { fieldLabel: 'ФИО', fieldValue: participant.name },
-          {
-            fieldLabel: 'Дата рождения',
-            fieldValue: String(participant.dateOfBirth)
-          },
-          {
-            fieldLabel: 'Документ удостоверяющий личность',
-            fieldValue: participant.idDocument
-          },
-          {
-            fieldLabel: 'Данные документа',
-            fieldValue: participant.idDocumentData
-          },
-          {
-            fieldLabel: 'Адрес регистрации',
-            fieldValue: participant.registrationAddress
-          },
-          {
-            fieldLabel: 'Номинальная доля в уставном капитале',
-            fieldValue: String(participant.nominalShare)
-          },
-          {
-            fieldLabel: 'Фактическая доля',
-            fieldValue: String(participant.share)
-          },
-          {
-            fieldLabel: 'Тип участника',
-            fieldValue: participant.participantType
-          },
-          {
-            fieldLabel: 'Активен',
-            fieldValue: participant.isActive ? 'Да' : 'Нет'
-          }
-        ]
+        data: FIELDS.map((f) => ({
+          fieldLabel: f.label,
+          fieldValue: f.getValue(participant)
+        }))
       }}
     />
   );
