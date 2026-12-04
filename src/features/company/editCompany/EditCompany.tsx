@@ -7,8 +7,10 @@ import { routeBuilders } from '../../../app/routes';
 
 type EditCompanyProps = {
   currentCompany?: TCompany;
-  onSubmit?: (company: TCompany) => void;
+  onSubmit: (company: TCompany) => void;
 };
+
+const BACK_BUTTON_LABEL = 'Назад';
 
 export const EditCompany = ({ currentCompany, onSubmit }: EditCompanyProps) => {
   const navigate = useNavigate();
@@ -17,6 +19,7 @@ export const EditCompany = ({ currentCompany, onSubmit }: EditCompanyProps) => {
     <section className={styles.container}>
       <div className={styles.actions}>
         <CommonButton
+          aria-label={BACK_BUTTON_LABEL}
           onClick={() =>
             navigate(
               currentCompany
@@ -25,7 +28,7 @@ export const EditCompany = ({ currentCompany, onSubmit }: EditCompanyProps) => {
             )
           }
         >
-          Back
+          {BACK_BUTTON_LABEL}
         </CommonButton>
       </div>
       <div className={styles.content}>
