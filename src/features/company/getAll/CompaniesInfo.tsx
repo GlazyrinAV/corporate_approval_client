@@ -6,29 +6,38 @@ import {
   fetchCompanies,
   filterCompanies,
   getCompanies,
-  getIsLoading
+  getIsLoading,
+  getError
 } from './companies-slice';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Preloader } from '../../../shared/ui/preloader/Preloader';
 import { Pageable } from '../../../shared/ui/pageable/Pageable';
 import { SearchBar } from '../../../widgets/searchBar/SearchBar';
+
+const NO_RESULTS = 'Компании не найдены';
 
 export const CompaniesInfo = () => {
   const dispatch = useDispatch<AppDispatch>();
   const companiesPageable = useSelector(getCompanies);
   const isLoading = useSelector(getIsLoading);
-  const [page, setPage] = useState(
-    companiesPageable ? companiesPageable.number + 1 : 1
-  );
+  const error = useSelector(getError);
+  const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
 
+  const load = useCallback(
+    (q: string, p: number) => {
+      if (q) {
+        dispatch(filterCompanies({ query: q, page: p }));
+      } else {
+        dispatch(fetchCompanies(p));
+      }
+    },
+    [dispatch]
+  );
+
   useEffect(() => {
-    if (searchQuery) {
-      dispatch(filterCompanies({ query: searchQuery, page: page }));
-    } else {
-      dispatch(fetchCompanies(page));
-    }
-  }, [dispatch, searchQuery, page]);
+    load(searchQuery, page);
+  }, [load, searchQuery, page]);
 
   const handlePageChange = (value: number) => {
     setPage(value);
@@ -50,7 +59,9 @@ export const CompaniesInfo = () => {
       </div>
       {isLoading ? (
         <Preloader />
-      ) : companiesPageable ? (
+      ) : error ? (
+        <p className={styles.error}>{error}</p>
+      ) : companiesPageable && companiesPageable.content.length > 0 ? (
         <section className={styles.container}>
           <CompaniesList companies={companiesPageable.content} />
           {companiesPageable.totalPages > 1 ? (
@@ -63,7 +74,7 @@ export const CompaniesInfo = () => {
           ) : null}
         </section>
       ) : (
-        'Компании не найдены'
+        <p>{NO_RESULTS}</p>
       )}
     </div>
   );
