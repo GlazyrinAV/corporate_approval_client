@@ -7,7 +7,7 @@ import {
   getIsLoading,
   getParticipants
 } from './participants-slice';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Preloader } from '../../../shared/ui/preloader/Preloader';
 import { Pageable } from '../../../shared/ui/pageable/Pageable';
 import styles from './ParticipantInfo.module.css';
@@ -17,8 +17,9 @@ type ParticipantsInfoProps = {
   companyId: number;
   limit?: number;
   onClick?: (id: number) => void;
-  rowClassName?: string;
 };
+
+const PAGE_OFFSET = 1;
 
 export const PartcipantsInfo = ({
   companyId,
@@ -28,9 +29,7 @@ export const PartcipantsInfo = ({
   const dispatch = useDispatch<AppDispatch>();
   const participantsPageable = useSelector(getParticipants);
   const isLoading = useSelector(getIsLoading);
-  const [page, setPage] = useState(
-    participantsPageable ? participantsPageable.number + 1 : 1
-  );
+  const [page, setPage] = useState(PAGE_OFFSET);
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -38,12 +37,12 @@ export const PartcipantsInfo = ({
       dispatch(
         filterParticipants({
           query: searchQuery,
-          companyId: companyId,
-          page: page
+          companyId,
+          page
         })
       );
     } else {
-      dispatch(fetchParticipants({ companyId: companyId, page }));
+      dispatch(fetchParticipants({ companyId, page }));
     }
   }, [dispatch, companyId, searchQuery, page]);
 
@@ -51,66 +50,65 @@ export const PartcipantsInfo = ({
     setPage(value);
   };
 
-  const handleSearch = (query: string) => setSearchQuery(query);
-
-  const tableData = (): RowData[] => {
-    const data: RowData[] = [];
-    if (participantsPageable?.content.length > 0) {
-      participantsPageable.content.forEach((participant) =>
-        data.push({
-          id: participant.id,
-          rowData: [
-            {
-              cellLabel: 'Имя участника',
-              cellValue: participant.name
-            },
-            {
-              cellLabel: 'Доля участника',
-              cellValue: participant.share
-            }
-          ]
-        })
-      );
-    }
-    return data;
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
   };
+
+  const handleSearchClear = () => {
+    setSearchQuery('');
+    setPage(PAGE_OFFSET);
+  };
+
+  const tableData = useMemo((): RowData[] => {
+    const content = participantsPageable?.content;
+    if (!content || content.length === 0) return [];
+
+    return content.map((participant) => ({
+      id: participant.id,
+      rowData: [
+        { cellLabel: 'Имя участника', cellValue: participant.name },
+        { cellLabel: 'Доля участника', cellValue: participant.share }
+      ]
+    }));
+  }, [participantsPageable]);
+
+  const hasPagination =
+    participantsPageable && participantsPageable.totalPages > 1;
+  const showPagination = limit === undefined && hasPagination;
 
   return (
     <div className={styles.wrapper}>
-      {!limit ? (
+      {!limit && (
         <div className={styles.search}>
           <SearchBar
             onSearch={handleSearch}
-            onClear={() => {
-              setSearchQuery('');
-              setPage(1);
-            }}
+            onClear={handleSearchClear}
             queryValue={searchQuery}
             placeholder='Найти по имени'
           />
         </div>
-      ) : null}
+      )}
       {isLoading ? (
         <Preloader />
-      ) : participantsPageable != null ? (
+      ) : participantsPageable ? (
         <div>
           <BasicTable
             handleClick={onClick}
             disableView={!!limit}
-            sneakPeek={participantsPageable.totalPages > 1 ? limit : 0}
-            tableData={tableData()}
+            sneakPeek={hasPagination ? (limit ?? 0) : 0}
+            tableData={tableData}
           />
-          {limit === undefined && participantsPageable.totalPages > 1 ? (
+          {showPagination && (
             <Pageable
               count={participantsPageable.totalPages}
               page={page}
               onChange={handlePageChange}
               className={styles.pageable}
             />
-          ) : null}
+          )}
         </div>
       ) : (
-        'Данные об участниках не найдены'
+        <p className={styles.empty}>Данные об участниках не найдены</p>
       )}
     </div>
   );

@@ -14,3 +14,8 @@
   align-self: center;
   padding: 25px 0;
 }
+
+.empty {
+  color: var(--mui-palette-text-secondary, #757575);
+  text-align: center;
+}

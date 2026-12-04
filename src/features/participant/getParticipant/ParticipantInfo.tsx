@@ -1,5 +1,4 @@
 import { CommonCard } from '../../../shared/ui/common-card/CommonCard';
-import { PARTICIPANT_TYPE } from '../../../shared/utils/participantTypes';
 import type { TParticipant } from '../types/currentParticipant';
 
 type ParticipantInfoProps = {
