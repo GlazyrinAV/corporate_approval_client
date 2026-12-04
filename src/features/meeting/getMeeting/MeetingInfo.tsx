@@ -2,11 +2,17 @@ import dayjs from 'dayjs';
 import { CommonCard } from '../../../shared/ui/common-card/CommonCard';
 import type { TMeeting } from '../types/currentMeeting';
 
-const formatTime = (value: Date | undefined): string =>
-  value ? dayjs(value).format('HH:mm') : '—';
+const formatTime = (value: Date | undefined): string => {
+  if (!value) return '-';
+  const d = dayjs(value, 'HH:mm:ss.SSS');
+  return d.isValid() ? d.format('HH:mm') : '-';
+};
 
-const formatDate = (value: Date | undefined): string =>
-  value ? dayjs(value).format('DD-MM-YYYY') : '—';
+const formatDate = (value: Date | undefined): string => {
+  if (!value) return '-';
+  const d = dayjs(value);
+  return d.isValid() ? d.format('DD-MM-YYYY') : '-';
+};
 
 type MeetingInfoProps = {
   meeting: TMeeting;

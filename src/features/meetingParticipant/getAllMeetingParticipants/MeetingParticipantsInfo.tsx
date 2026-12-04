@@ -1,7 +1,6 @@
-import { useDispatch, useSelector } from 'react-redux';
-import type { AppDispatch } from '../../../app/store';
 import { useEffect, useState } from 'react';
-
+import { useDispatch } from 'react-redux';
+import { useSelector, type AppDispatch } from '../../../app/store';
 import { Preloader } from '../../../shared/ui/preloader/Preloader';
 import { BasicTable, type RowData } from '../../../shared/ui/table/Table';
 import { Pageable } from '../../../shared/ui/pageable/Pageable';
@@ -21,108 +20,101 @@ type MeetingParticipantsInfoProps = {
   meetingId: number;
   limit?: number;
   onClick?: (id: number) => void;
-  rowClassName?: string;
+};
+
+const NO_PARTICIPANTS = 'Данные об участниках встречи не найдены';
+
+const getRole = (
+  participantId: number,
+  meeting: { chairmanId?: string; secretaryId?: string } | null
+): string => {
+  if (meeting && participantId === Number(meeting.chairmanId)) {
+    return 'Председатель';
+  }
+  if (meeting && participantId === Number(meeting.secretaryId)) {
+    return 'Секретарь';
+  }
+  return 'Участник';
 };
 
 export const MeetingParticipantsInfo = ({
   companyId,
   meetingId,
-  limit = 0,
+  limit,
   onClick
 }: MeetingParticipantsInfoProps) => {
   const dispatch = useDispatch<AppDispatch>();
   const isLoading = useSelector(getIsLoading);
   const meetingParticipantsPageable = useSelector(getMeetingParticipants);
-  const [page, setPage] = useState(
-    meetingParticipantsPageable ? meetingParticipantsPageable.number + 1 : 1
-  );
+  const [page, setPage] = useState(1);
   const meeting = useSelector(getCurrentMeeting);
 
   useEffect(() => {
     if (meetingId) {
       dispatch(fetchMeetingById({ companyId, meetingId }));
     }
-    dispatch(
-      fetchMeetingParticipants({
-        companyId: companyId,
-        meetingId: meetingId,
-        page: page
-      })
-    );
-  }, [dispatch, companyId, meetingId, page]);
+    dispatch(fetchMeetingParticipants({ companyId, meetingId, page }));
+  }, [companyId, meetingId, page, dispatch]);
 
-  const handlePageChange = (value: number) => {
-    setPage(value);
-  };
-
-  const getRole = (participantId: number) => {
-    if (meeting && participantId === Number(meeting?.chairmanId)) {
-      return 'Председатель';
-    } else if (meeting && participantId === Number(meeting?.secretaryId)) {
-      return 'Секретарь';
-    } else {
-      return 'Участник';
-    }
-  };
-
-  const tableData = (): RowData[] => {
-    const data: RowData[] = [];
-    if (meetingParticipantsPageable?.content.length > 0) {
-      meetingParticipantsPageable.content.forEach((participant) =>
-        data.push({
-          id: participant.participant.id,
+  const content = meetingParticipantsPageable?.content;
+  const tableData: RowData[] = content
+    ? content
+        .map((item) => ({
+          id: item.participant.id,
           rowData: [
             {
               cellLabel: 'Роль участника',
-              cellValue: getRole(participant.id)
+              cellValue: getRole(item.id, meeting)
             },
             {
               cellLabel: 'Имя участника',
-              cellValue: participant.participant.name
+              cellValue: item.participant.name
             },
             {
               cellLabel: 'Доля участника',
-              cellValue: participant.participant.share
+              cellValue: item.participant.share
             }
           ]
+        }))
+        .toSorted((a, b) => {
+          const nameA = a.rowData.find(
+            (r) => r.cellLabel === 'Роль участника'
+          )!.cellValue;
+          const nameB = b.rowData.find(
+            (r) => r.cellLabel === 'Роль участника'
+          )!.cellValue;
+          return String(nameA).localeCompare(String(nameB), 'ru');
         })
-      );
-    }
+    : [];
 
-    return data.sort((a, b) => {
-      const dataA = a.rowData.find(
-        (a) => a.cellLabel === 'Роль участника'
-      ).cellLabel;
-      const dataB = b.rowData.find(
-        (b) => b.cellLabel === 'Роль участника'
-      ).cellLabel;
-      return dataA.localeCompare(dataB);
-    });
-  };
+  const shouldShowPageable =
+    limit === undefined &&
+    meetingParticipantsPageable?.totalPages !== undefined &&
+    meetingParticipantsPageable.totalPages > 1;
 
   return (
     <div className={styles.wrapper}>
       {isLoading ? (
         <Preloader />
-      ) : meetingParticipantsPageable?.content != null ? (
+      ) : tableData.length > 0 ? (
         <div>
           <BasicTable
             handleClick={onClick}
             disableView={!!limit}
-            sneakPeek={meetingParticipantsPageable.totalPages > 1 ? limit : 0}
-            tableData={tableData()}
+            sneakPeek={limit ?? 0}
+            tableData={tableData}
           />
-          {limit === undefined && meetingParticipantsPageable.totalPages > 1 ? (
+          {shouldShowPageable && (
             <Pageable
-              count={meetingParticipantsPageable.totalPages}
+              count={meetingParticipantsPageable!.totalPages}
               page={page}
-              onChange={handlePageChange}
+              onChange={setPage}
               className={styles.pageable}
             />
-          ) : null}
+          )}
         </div>
       ) : (
-        'Данные об участниках встречи не найдены'
+        <p>{NO_PARTICIPANTS}</p>
       )}
     </div>
   );
