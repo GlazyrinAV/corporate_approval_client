@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MeetingParticipantsList } from '../../../widgets/meetingParticipantsList/MeetingParticipantsList';
 import { useDispatch, useSelector } from 'react-redux';
 import type { AppDispatch } from '../../../app/store';
@@ -11,7 +11,6 @@ import { useLocation } from 'react-router';
 type PotentialMeetingParticipantsForNewMeetingInfoProps = {
   limit?: number;
   onClick?: (id: number) => void;
-  rowClassName?: string;
 };
 
 export const PotentialMeetingParticipantsInfoForNewMeeting = ({
@@ -24,19 +23,22 @@ export const PotentialMeetingParticipantsInfoForNewMeeting = ({
   const meetingParticipantsPageable = useSelector(
     getPotentionalMeetingParticpants
   );
-  const [page, setPage] = useState(
-    meetingParticipantsPageable ? meetingParticipantsPageable.number + 1 : 1
-  );
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     dispatch(
       fetchPotentialMeetingParticipantsForNewMeeting({
-        companyId: companyId,
-        meetingType: meetingType,
-        page: page
+        companyId,
+        meetingType,
+        page
       })
     );
   }, [dispatch, companyId, meetingType, page]);
+
+  const handlePageChange = useCallback(
+    (value: number) => setPage(value),
+    []
+  );
 
   return (
     <MeetingParticipantsList
@@ -44,7 +46,7 @@ export const PotentialMeetingParticipantsInfoForNewMeeting = ({
       limit={limit}
       meetingParticipantsPageable={meetingParticipantsPageable}
       onClick={onClick}
-      onPageChange={(value) => setPage(value)}
+      onPageChange={handlePageChange}
     />
   );
 };
