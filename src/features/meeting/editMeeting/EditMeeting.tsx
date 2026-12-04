@@ -5,9 +5,11 @@ import { CommonButton } from '../../../shared/ui/common-button/CommonButton';
 import { MeetingEditForm } from '../../../entities/meeting/meetingEditForm/MeetingEditForm';
 import { routeBuilders } from '../../../app/routes';
 
+const BACK_BUTTON_LABEL = 'Назад';
+
 type EditMeetingProps = {
   currentMeeting?: TMeeting;
-  onSubmit?: (participant: TMeeting) => void;
+  onSubmit: (meeting: TMeeting) => void;
 };
 
 export const EditMeeting = ({ currentMeeting, onSubmit }: EditMeetingProps) => {
@@ -15,22 +17,24 @@ export const EditMeeting = ({ currentMeeting, onSubmit }: EditMeetingProps) => {
   const companyId = Number(params?.companyId);
   const navigate = useNavigate();
 
+  const handleBack = () => {
+    if (currentMeeting && !Number.isNaN(companyId)) {
+      navigate(
+        routeBuilders.currentMeeting({
+          companyId,
+          meetingId: currentMeeting.id
+        })
+      );
+    } else if (!Number.isNaN(companyId)) {
+      navigate(routeBuilders.meetings({ companyId }));
+    }
+  };
+
   return (
     <section className={styles.container}>
       <div className={styles.actions}>
-        <CommonButton
-          onClick={() =>
-            currentMeeting
-              ? navigate(
-                  routeBuilders.currentMeeting({
-                    companyId,
-                    meetingId: currentMeeting.id
-                  })
-                )
-              : navigate(routeBuilders.meetings({ companyId }))
-          }
-        >
-          Back
+        <CommonButton aria-label={BACK_BUTTON_LABEL} onClick={handleBack}>
+          {BACK_BUTTON_LABEL}
         </CommonButton>
       </div>
       <div className={styles.content}>
