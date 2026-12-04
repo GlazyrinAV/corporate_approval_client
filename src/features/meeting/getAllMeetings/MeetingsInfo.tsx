@@ -4,7 +4,9 @@ import { useSelector, type AppDispatch } from '../../../app/store';
 import {
   fetchMeetings,
   getFormattedMeetings,
-  getIsLoading
+  getIsLoading,
+  getMeetings,
+  getError
 } from './meetings-slice';
 
 import { Preloader } from '../../../shared/ui/preloader/Preloader';
@@ -16,33 +18,30 @@ type MeetingsInfoProps = {
   companyId: number;
   limit?: number;
   onClick?: (id: number) => void;
-  rowClassName?: string;
 };
 
+const NO_MEETINGS = 'Данные о встречах не найдены';
+
 export const MeetingsInfo = memo(
-  ({ companyId, limit = 0, onClick }: MeetingsInfoProps) => {
+  ({ companyId, limit, onClick }: MeetingsInfoProps) => {
     const dispatch = useDispatch<AppDispatch>();
     const formattedMeetings = useSelector(getFormattedMeetings);
+    const meetings = useSelector(getMeetings);
     const isLoading = useSelector(getIsLoading);
+    const error = useSelector(getError);
     const [page, setPage] = useState(1);
 
-    const totalPages = useSelector((state) => {
-      const meetings = state.meetings.meetings;
-      return meetings?.totalPages ?? 0;
-    });
+    const totalPages = useMemo(() => meetings?.totalPages ?? 0, [meetings]);
 
     useEffect(() => {
       dispatch(fetchMeetings({ companyId, page }));
     }, [dispatch, companyId, page]);
 
-    const handlePageChange = useCallback(
-      (value: number) => {
-        setPage(value);
-      },
-      []
-    );
+    const handlePageChange = useCallback((value: number) => {
+      setPage(value);
+    }, []);
 
-    const tableData = useCallback((): RowData[] => {
+    const tableData = useMemo<RowData[]>(() => {
       if (formattedMeetings.length === 0) return [];
       return formattedMeetings.map((meeting) => ({
         id: meeting.id,
@@ -62,13 +61,15 @@ export const MeetingsInfo = memo(
       <div className={styles.wrapper}>
         {isLoading ? (
           <Preloader />
-        ) : formattedMeetings.length > 0 ? (
+        ) : error ? (
+          <p className={styles.error}>{error}</p>
+        ) : tableData.length > 0 ? (
           <div>
             <BasicTable
               handleClick={onClick}
               disableView={!!limit}
               sneakPeek={totalPages > 1 ? limit : 0}
-              tableData={tableData()}
+              tableData={tableData}
             />
             {shouldShowPageable && (
               <Pageable
@@ -80,9 +81,13 @@ export const MeetingsInfo = memo(
             )}
           </div>
         ) : (
-          'Данные о встречах не найдены'
+          <p>{NO_MEETINGS}</p>
         )}
       </div>
     );
-  }
+  },
+  (prev, next) =>
+    prev.companyId === next.companyId &&
+    prev.limit === next.limit &&
+    prev.onClick === next.onClick
 );
